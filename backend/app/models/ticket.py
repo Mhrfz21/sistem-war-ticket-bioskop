@@ -1,0 +1,19 @@
+
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+from sqlalchemy.orm import relationship
+from datetime import datetime
+
+from app.core.database import Base
+
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    booking_id = Column(Integer, ForeignKey("bookings.id"), nullable=False)
+    seat_number = Column(String(10), nullable=False)
+    ticket_code = Column(String(50), unique=True, nullable=False)
+    status = Column(String(20), default="active", nullable=False)
+    issued_at = Column(DateTime, default=datetime.utcnow)
+
+    booking = relationship("Booking")
