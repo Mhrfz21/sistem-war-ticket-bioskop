@@ -2,7 +2,7 @@ from app.interfaces.log_tracker import ILogTracker
 from app.services.database_log_tracker import DatabaseLogTracker
 from app.utils.audit_log import LogEntry
 
-
+# Service untuk mengelola pencatatan dan pembacaan audit log.
 class AuditLogService:
     def __init__(self, tracker: ILogTracker):
         self.tracker = tracker
