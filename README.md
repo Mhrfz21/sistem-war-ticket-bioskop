@@ -29,24 +29,48 @@ Sistem War Ticket Bioskop merupakan aplikasi berbasis web yang dirancang untuk m
 - [Use Case](docs/USE_CASE.md)
 - [Class Diagram](docs/CLASS_DIAGRAM.md)
 - [Entity Relationship Diagram](docs/ERD.md)
+- [Panduan Pengujian dan Demonstrasi](docs/TESTING_AND_DEMO_GUIDE.md)
+- [Hasil Lighthouse Fast 3G dan Bukti Screenshot](docs/evidence/LIGHTHOUSE_FAST3G.md)
+
+## Persiapan Lingkungan
+Dari direktori utama proyek, jalankan PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Edit file `.env` sesuai konfigurasi MySQL lokal. Buat database `war_ticket_bioskop`, lalu jalankan migrasi:
+
+```powershell
+$env:PYTHONPATH = "backend"
+python -m alembic -c backend/alembic.ini upgrade head
+```
+
+Jangan mengunggah file `.env` atau membagikan `SECRET_KEY`, password, dan token akses.
 
 ## Menjalankan Backend
-Dari direktori utama proyek, aktifkan virtual environment dan jalankan:
+Aktifkan virtual environment, lalu dari direktori utama proyek:
 
 ```powershell
 $env:PYTHONPATH = "backend"
 python -m uvicorn app.main:app --app-dir backend --reload
 ```
 
-Dokumentasi API tersedia di `http://127.0.0.1:8000/docs`.
+Dokumentasi API tersedia di `http://127.0.0.1:8000/docs`. Halaman CSR dan SSR tersedia di `/csr` dan `/ssr`.
 
 ## Menjalankan Pengujian
 Dari direktori utama proyek:
 
 ```powershell
 $env:PYTHONPATH = "backend"
-python -m pytest
+python -m pytest -v
+git diff --check
 ```
+
+Panduan skenario pengujian manual dan demonstrasi tersedia pada [Panduan Pengujian dan Demonstrasi](docs/TESTING_AND_DEMO_GUIDE.md).
 
 ## Status Proyek
 Implementasi backend, database, dokumentasi utama, CSR, SSR, dan pengujian otomatis telah tersedia. Pengujian terakhir menghasilkan 40 test lulus. Workflow CI tersedia di `.github/workflows/ci.yml`.

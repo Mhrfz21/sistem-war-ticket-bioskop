@@ -1,0 +1,133 @@
+# Panduan Pengujian dan Demonstrasi
+## Sistem War Ticket Bioskop
+
+Dokumen ini menjadi panduan menjalankan aplikasi, melakukan pemeriksaan fungsi, dan menyiapkan demonstrasi proyek. Gunakan database lokal/pengujian, bukan database produksi.
+
+## 1. Persiapan Lingkungan
+
+1. Pastikan Python dan MySQL sudah terpasang.
+2. Buka PowerShell pada direktori utama proyek.
+3. Buat virtual environment jika belum tersedia:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
+4. Pasang dependensi:
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+5. Salin konfigurasi:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+6. Edit `.env`: isi koneksi database MySQL dan ganti `SECRET_KEY` dengan nilai acak yang hanya digunakan lokal. Jangan unggah `.env` ke Git.
+7. Buat database MySQL bernama `war_ticket_bioskop` jika belum ada.
+8. Jalankan migrasi dari direktori utama:
+   ```powershell
+   $env:PYTHONPATH = "backend"
+   python -m alembic -c backend/alembic.ini upgrade head
+   ```
+
+## 2. Menjalankan Aplikasi
+
+Aktifkan virtual environment, kemudian dari direktori utama jalankan:
+
+```powershell
+$env:PYTHONPATH = "backend"
+python -m uvicorn app.main:app --app-dir backend --reload
+```
+
+Alamat yang tersedia:
+- API: `http://127.0.0.1:8000`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- OpenAPI JSON: `http://127.0.0.1:8000/openapi.json`
+- CSR: `http://127.0.0.1:8000/csr`
+- SSR: `http://127.0.0.1:8000/ssr`
+
+## 3. Pengujian Otomatis
+
+Buka terminal baru pada direktori utama, aktifkan virtual environment, lalu jalankan:
+
+```powershell
+$env:PYTHONPATH = "backend"
+python -m pytest -v
+git diff --check
+```
+
+Hasil yang diharapkan pada kondisi kode saat panduan ini dibuat: **40 tes lulus**. Peringatan deprecation dari dependensi/model dapat muncul dan perlu dievaluasi terpisah dari status lulus/gagal tes.
+
+## 4. Skenario Demonstrasi Manual
+
+Gunakan Swagger UI dan data database lokal. Periksa respons setiap langkah sebelum melanjutkan.
+
+1. **Health check** — jalankan `GET /health`; respons yang diharapkan menunjukkan status `healthy`.
+2. **Registrasi pengguna** — jalankan `POST /users/register` dengan nama, email unik, dan password minimal 8 karakter.
+3. **Login** — jalankan `POST /users/login` menggunakan akun yang baru dibuat; periksa token yang dihasilkan.
+4. **Daftar film** — jalankan `GET /movies/`; catat salah satu `movie_id` yang benar-benar tersedia.
+5. **Daftar jadwal** — jalankan `GET /showtimes/`; catat salah satu `showtime_id` yang benar-benar tersedia.
+6. **Pemesanan** — jalankan `POST /bookings/` dengan `user_id`, `showtime_id`, dan daftar kursi yang belum dipesan. Contoh bentuk body:
+   ```json
+   {
+     "user_id": 1,
+     "showtime_id": 1,
+     "seat_numbers": ["Z91"]
+   }
+   ```
+   Ganti ID dengan data valid dari database lokal. Gunakan nomor kursi uji yang belum dipakai pada jadwal tersebut.
+7. **Tiket** — setelah pemesanan berhasil, jalankan `GET /tickets/booking/{booking_id}` menggunakan ID pemesanan dari respons.
+8. **Validasi kursi** — ulangi pemesanan dengan kursi yang sama pada jadwal yang sama. Sistem seharusnya menolak kursi yang sudah dipesan. Lakukan hanya pada database pengujian.
+9. **AI evaluator** — jalankan `POST /ai-evaluation/evaluate` dengan field `answer` dan `reference`. Jelaskan bahwa implementasi saat ini menggunakan mock evaluator, bukan layanan AI eksternal.
+10. **Audit log** — jalankan `GET /audit-logs` dan periksa catatan request.
+11. **WebSocket** — buka koneksi `ws://127.0.0.1:8000/ws` menggunakan dua klien WebSocket, lalu periksa `GET /ws/status`. Perilaku pesan mengikuti implementasi WebSocket yang tersedia.
+12. **CSR dan SSR** — buka kedua alamat di atas. CSR mengambil data film dari API pada browser; SSR mengirim HTML yang telah berisi data film dari server.
+
+Catatan: endpoint pengelolaan film, jadwal, dan audit log mengikuti konfigurasi aplikasi saat ini. Jangan menganggap seluruh endpoint memerlukan token hanya karena endpoint login menghasilkan token.
+
+## 5. Pemeriksaan Performa Lighthouse
+
+Lakukan audit terpisah pada:
+- `http://127.0.0.1:8000/csr`
+- `http://127.0.0.1:8000/ssr`
+
+Gunakan konfigurasi perangkat, throttling, dan versi Lighthouse yang sama agar hasil CSR dan SSR dapat dibandingkan secara adil. Tutup sesi Performance trace lain sebelum menjalankan Lighthouse dari DevTools. Simpan laporan JSON dan screenshot ringkasan masing-masing halaman.
+
+Hasil Lighthouse Fast 3G terbaru tersedia di [`evidence/LIGHTHOUSE_FAST3G.md`](evidence/LIGHTHOUSE_FAST3G.md), beserta screenshot halaman CSR, SSR, API, dan laporan JSON mentah.
+
+Hasil CLI desktop sebelumnya:
+- CSR: Performance 98, Accessibility 100, Best Practices 96, SEO 90.
+- SSR: Performance 99, Accessibility 100, Best Practices 96, SEO 90.
+
+Angka desktop tersebut menggunakan konfigurasi yang berbeda dan tidak dibandingkan langsung dengan hasil Fast 3G. Skor Lighthouse merupakan estimasi lab dan dapat berubah pada pengujian ulang.
+
+## 6. Batasan yang Perlu Dijelaskan Saat Demonstrasi
+
+- Evaluasi jawaban memakai MockAIEvaluator.
+- Belum ada integrasi payment gateway.
+- Belum ada dashboard administrasi khusus.
+- Halaman CSR dan SSR difokuskan pada penyajian data film.
+- Proyek merupakan implementasi akademik dan belum dinyatakan siap sebagai layanan produksi berskala besar.
+
+## 7. Daftar Bukti Screenshot
+
+Simpan gambar asli dan jangan menampilkan password, SECRET_KEY, token akses, atau data pribadi.
+
+- [ ] Aplikasi berjalan dan halaman Swagger terbuka.
+- [ ] Respons `GET /health` berhasil.
+- [ ] Registrasi pengguna berhasil.
+- [ ] Login menghasilkan token (sensor/sembunyikan token pada screenshot).
+- [ ] Daftar film dari `GET /movies/`.
+- [ ] Daftar jadwal dari `GET /showtimes/`.
+- [ ] Pemesanan tiket berhasil.
+- [ ] Tiket hasil pemesanan tampil.
+- [ ] Penolakan pemesanan kursi yang telah dipakai.
+- [ ] Hasil evaluasi mock AI.
+- [ ] Audit log menampilkan aktivitas.
+- [ ] WebSocket dua klien dan status koneksi.
+- [ ] Halaman CSR di browser.
+- [ ] Halaman SSR di browser.
+- [ ] Hasil Pytest menunjukkan seluruh tes lulus.
+- [ ] GitHub Actions menunjukkan workflow sukses.
+- [ ] Lighthouse CSR: ringkasan kategori dan metrik.
+- [ ] Lighthouse SSR: ringkasan kategori dan metrik.
+
+Folder bukti yang disarankan: `docs/evidence/`. Beri nama file secara berurutan, misalnya `01-swagger.png`, `02-health.png`, dan seterusnya.
