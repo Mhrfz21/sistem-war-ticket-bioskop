@@ -1,18 +1,60 @@
-from app.routers.movie_router import router as movie_router
+
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
+from app.core.database import SessionLocal
+from app.models.audit_log import AuditLog
+
+from app.routers.movie_router import router as movie_router
+from app.routers.showtime_router import router as showtime_router
+from app.routers.booking_router import router as booking_router
+from app.routers.ticket_router import router as ticket_router
+from app.routers.user_router import router as user_router
+from app.routers.ai_evaluation_router import router as ai_evaluation_router
+from app.routers.websocket_router import router as websocket_router
+from app.routers.rendering_router import router as rendering_router
+
 from app.utils.audit_log import LogEntry
 from app.services.audit_log_service import audit_service
 
+from sqlalchemy import func
+
+
+# Konfigurasi aplikasi
 app = FastAPI(
     title=settings.APP_NAME,
     description="API Sistem War Ticket Bioskop",
     version="1.0.0"
 )
-app.include_router(movie_router)
 
+
+# Konfigurasi frontend
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+FRONTEND_SOURCE = PROJECT_ROOT / "frontend" / "src"
+
+app.mount(
+    "/assets",
+    StaticFiles(directory=str(FRONTEND_SOURCE)),
+    name="assets"
+)
+
+
+# Pendaftaran router
+app.include_router(movie_router)
+app.include_router(showtime_router)
+app.include_router(booking_router)
+app.include_router(ticket_router)
+app.include_router(user_router)
+app.include_router(ai_evaluation_router)
+app.include_router(websocket_router)
+app.include_router(rendering_router)
+
+
+# Konfigurasi CORS
 origins = [
     origin.strip()
     for origin in settings.CORS_ORIGINS.split(",")
@@ -27,7 +69,7 @@ app.add_middleware(
 )
 
 
-
+# Audit Log Middleware
 @app.middleware("http")
 async def audit_log_middleware(request: Request, call_next):
     ip_address = request.client.host if request.client else "unknown"
@@ -35,6 +77,7 @@ async def audit_log_middleware(request: Request, call_next):
     try:
         response = await call_next(request)
         status_code = response.status_code
+
     except Exception:
         audit_service.record_request(
             LogEntry(ip_address, request.url.path, 500)
@@ -48,7 +91,7 @@ async def audit_log_middleware(request: Request, call_next):
     return response
 
 
-
+# Root Endpoint
 @app.get("/")
 def root():
     return {
@@ -57,6 +100,7 @@ def root():
     }
 
 
+# Health Check
 @app.get("/health")
 def health_check():
     return {
@@ -64,13 +108,9 @@ def health_check():
     }
 
 
-
+# Audit Log Endpoint
 @app.get("/audit-logs")
 def get_audit_logs():
-    from sqlalchemy import func
-    from app.core.database import SessionLocal
-    from app.models.audit_log import AuditLog
-
     db = SessionLocal()
 
     try:

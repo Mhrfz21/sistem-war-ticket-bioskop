@@ -1,0 +1,43 @@
+
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/audit-log
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: sqlite:///./ci_test.db
+      SECRET_KEY: ci-test-secret-key-not-for-production
+      PYTHONPATH: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest==9.2.0 httpx
+
+      - name: Create database tables
+        run: |
+          python -c "from app.core.database import Base, engine; import app.models.audit_log, app.models.movie, app.models.user, app.models.showtime, app.models.booking, app.models.ticket; Base.metadata.create_all(bind=engine)"
+
+      - name: Run backend tests
+        run: |
+          python -m pytest backend/tests -v

@@ -1,37 +1,46 @@
 
-from sqlalchemy.orm import Session
-
 from app.repositories.movie_repository import MovieRepository
-from app.schemas.movie import MovieCreate, MovieUpdate
+from app.core.exceptions import (
+    MovieNotFoundError,
+    InvalidMovieDataError
+)
 
 
 class MovieService:
 
-    def __init__(self, db: Session):
-        self.repository = MovieRepository(db)
+    def __init__(self, repository: MovieRepository):
+        self.repository = repository
 
-    def create_movie(self, movie_data: MovieCreate):
+    def validate_movie_duration(self, duration):
+        if duration <= 0:
+            raise InvalidMovieDataError(
+                "Durasi film harus lebih dari 0 menit"
+            )
+
+    def create_movie(self, movie_data):
+        self.validate_movie_duration(movie_data.duration)
         return self.repository.create(movie_data)
 
-    def get_all_movies(self):
+    def get_movies(self):
         return self.repository.get_all()
 
-    def get_movie_by_id(self, movie_id: int):
+    def get_movie(self, movie_id):
         movie = self.repository.get_by_id(movie_id)
 
         if not movie:
-            raise ValueError("Film tidak ditemukan")
+            raise MovieNotFoundError("Film tidak ditemukan")
 
         return movie
 
-    def update_movie(self, movie_id: int, movie_data: MovieUpdate):
-        movie = self.get_movie_by_id(movie_id)
+    def update_movie(self, movie_id, movie_data):
+        movie = self.get_movie(movie_id)
+
+        if movie_data.duration is not None:
+            self.validate_movie_duration(movie_data.duration)
 
         return self.repository.update(movie, movie_data)
 
-    def delete_movie(self, movie_id: int):
-        movie = self.get_movie_by_id(movie_id)
-
+    def delete_movie(self, movie_id):
+        movie = self.get_movie(movie_id)
         self.repository.delete(movie)
-
-        return {"message": "Film berhasil dihapus"}
+        return True

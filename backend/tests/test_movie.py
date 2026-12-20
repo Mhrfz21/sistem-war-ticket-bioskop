@@ -9,6 +9,7 @@ from app.core.database import Base, get_db
 
 from app.models.movie import Movie
 
+
 TEST_DATABASE_URL = "sqlite://"
 
 engine = create_engine(
@@ -23,8 +24,6 @@ TestingSessionLocal = sessionmaker(
     bind=engine
 )
 
-Base.metadata.create_all(bind=engine)
-
 
 def override_get_db():
     db = TestingSessionLocal()
@@ -34,18 +33,21 @@ def override_get_db():
         db.close()
 
 
-app.dependency_overrides[get_db] = override_get_db
-
 client = TestClient(app)
 
 
 def setup_function():
+    # Bersihkan seluruh tabel sebelum setiap pengujian
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+
+    # Pastikan endpoint menggunakan database pengujian
+    app.dependency_overrides[get_db] = override_get_db
 
 
 def teardown_module():
     app.dependency_overrides.clear()
+    Base.metadata.drop_all(bind=engine)
 
 
 def test_movie_crud():
