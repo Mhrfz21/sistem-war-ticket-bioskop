@@ -88,9 +88,9 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 ## Catatan rilis Git
 
 - Branch aktif: `main`.
-- Commit implementasi terakhir yang sudah di-push: `75da70b`.
-- GitHub Actions Project CI: success, run `50612528373`.
-- Commit dokumentasi panduan Oral Code Defense dan checklist screenshot akan menyusul secara terpisah.
+- Commit implementasi: `75da70b`; GitHub Actions Project CI success, run `50612528373`.
+- Commit dokumentasi: `f9f4e4f`; GitHub Actions Project CI success, run `50612881066`.
+- Branch `main` sudah di-push dan tersinkron dengan `origin/main`.
 
 - Tag `v1.0.0` tidak dipindahkan. Buat tag rilis baru hanya setelah seluruh fitur wajib benar-benar selesai.
 
