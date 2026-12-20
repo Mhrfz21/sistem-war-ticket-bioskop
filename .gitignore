@@ -15,6 +15,9 @@ __pycache__/
 *.db
 *.sqlite3
 
+# Runtime logs
+logs/*.jsonl
+
 # System
 .DS_Store
 Thumbs.db

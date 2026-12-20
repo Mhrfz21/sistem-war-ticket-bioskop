@@ -1,0 +1,16 @@
+{
+  "name": "war-ticket-websocket-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node.js WebSocket server for War Ticket Bioskop real-time monitoring",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build": "node --check server.js",
+    "test": "node --test"
+  }, 
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}

@@ -52,3 +52,12 @@ jobs:
 
       - name: Check frontend JavaScript syntax
         run: node --check frontend/src/app.js
+
+      - name: Install WebSocket server dependencies
+        run: npm ci --prefix websocket-server
+
+      - name: Build check for Node.js WebSocket server
+        run: npm run build --prefix websocket-server
+
+      - name: Test Node.js WebSocket server
+        run: npm test --prefix websocket-server

@@ -12,16 +12,18 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [x] Layered architecture: router, service, repository, model, schema, interface.
 - [x] Registrasi dan login pengguna; password disimpan dalam bentuk hash.
 - [x] CRUD film dan jadwal tayang melalui REST API.
-- [x] API pemesanan dan tiket; tiket dibuat ketika pemesanan berhasil.
-- [x] Audit log dengan MemoryLogTracker dan penyimpanan database.
+- [x] API booking, pembayaran simulasi, dan tiket; tiket aktif diterbitkan setelah pembayaran berhasil.
+- [x] Audit log dengan MemoryLogTracker dan penyimpanan database; endpoint mengelompokkan frekuensi status serta endpoint per status.
+- [x] Structured retry/fallback JSON log tersimpan pada `logs/retry_fallback.jsonl` dan diabaikan oleh Git.
+- [x] Skrip pemeriksaan `SECRET_TOKEN` menggunakan python-dotenv tanpa menampilkan nilai rahasia.
 - [x] Mock AI Evaluator dengan skema Pydantic.
 - [x] Retry dengan exponential backoff dan fallback; skenario unit test tersedia.
-- [x] WebSocket backend dengan jumlah klien, riwayat koneksi, timestamp, dan heartbeat 5 detik.
+- [x] Server WebSocket Node.js dengan jumlah klien, timestamp, broadcast event, dan heartbeat 5 detik.
 - [x] Unit test WebSocket menggunakan dua klien.
 - [x] Halaman CSR dan SSR untuk daftar film.
 - [x] Dokumentasi PRD, Use Case, Class Diagram, ERD, dan API.
 - [x] GitHub Actions menjalankan unit test.
-- [x] 55 unit test lulus pada pengujian lokal terakhir (20 Desember 2026); mencakup pembayaran sukses/gagal, penerbitan tiket, pelepasan kursi, dan pencegahan pembayaran ganda.
+- [x] 60 unit/integration test backend lulus pada pengujian lokal terakhir (20 Desember 2026); mencakup alur registrasi → login → jadwal/kursi → booking → pembayaran → tiket, pembayaran gagal, pelepasan kursi, pencegahan pembayaran ganda, konfigurasi SECRET_TOKEN, dan structured retry log.
 - [x] Endpoint smoke test lokal: root, health, OpenAPI, CSR, SSR, movies, showtimes, tickets, dan bookings merespons.
 - [x] Lighthouse Fast 3G untuk CSR dan SSR; bukti dan laporan disimpan di `docs/evidence/`.
 - [x] Lighthouse frontend `/app` desktop: Performance 96, Accessibility 100, Best Practices 100, SEO 100; laporan JSON disimpan.
@@ -64,18 +66,19 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [x] UI pemilihan kursi dan status kursi dari API ketersediaan.
 - [x] Checkout dan simulasi pembayaran berhasil/gagal melalui halaman riwayat booking; integrasi payment gateway eksternal belum ada.
 - [x] E-ticket dan riwayat pemesanan.
-- [~] Halaman laporan ringkasan dan audit log tersedia; detail laporan lanjutan masih perlu ditambahkan.
+- [~] Halaman laporan ringkasan dan audit log tersedia; analisis laporan lanjutan/grafik tren belum ditambahkan.
 - [x] Klien WebSocket frontend menampilkan online count, event heartbeat, dan status koneksi.
-- [ ] Verifikasi kebutuhan server WebSocket Node.js sesuai instruksi materi; implementasi saat ini adalah WebSocket FastAPI.
+- [x] Server WebSocket Node.js (`ws`) terpisah pada port 8765; heartbeat 5 detik, online count, timestamp, dan broadcast ke semua klien.
+- [x] Uji integrasi dua klien Node.js: online count naik/turun dan heartbeat diterima; health endpoint server aktif pada mesin lokal.
 
 ### Testing, CI, dokumentasi, dan demonstrasi
 
-- [ ] Integration test seluruh alur registrasi → login → pilih jadwal/kursi → booking → pembayaran simulasi → tiket.
+- [x] Integration test seluruh alur registrasi → login → jadwal/kursi → booking → pembayaran simulasi → tiket.
 - [x] Pengujian akses admin, profil, dan pembatasan booking/tiket antar pengguna.
-- [~] CI terakhir yang sudah di-push lulus; workflow menjalankan backend tests, compile Python, dan `node --check` frontend. Perubahan lokal terbaru perlu di-push untuk menjalankan CI ulang; linting/build frontend belum dikonfigurasi.
+- [~] Workflow CI menjalankan backend tests, compile Python, pemeriksaan JavaScript, build check Node.js, dan uji integrasi WebSocket dua klien. Perubahan terbaru perlu di-push dan CI diverifikasi; linting frontend belum dikonfigurasi.
 - [x] Screenshot GitHub Actions tersedia (`docs/evidence/P1_57_GitHub_Actions_CI.png`); perlu screenshot ulang setelah commit lanjutan.
 - [ ] Screenshot bukti materi lain sesuai checklist demonstrasi.
-- [ ] Dokumentasi PRD, Use Case, Class Diagram, ERD, dan API diselaraskan lagi setelah fitur baru selesai.
+- [x] PRD, Use Case, Class Diagram, ERD, API Documentation, dan Security Notes diselaraskan dengan fitur terbaru.
 - [x] Panduan demo dan instruksi pembuatan akun admin lokal tersedia; akun demo final belum disiapkan.
 - [ ] Latihan Oral Code Defense.
 - [ ] Deployment bersifat anjuran; jika tidak dilakukan, demonstrasi lokal harus siap.
@@ -83,9 +86,9 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 ## Catatan rilis Git
 
 - Branch aktif: `main`.
-- Commit implementasi terakhir yang sudah di-push: `743294a`.
-- Perubahan pembayaran simulasi dan riwayat pembayaran masih dalam working tree; perlu commit dan push setelah verifikasi akhir.
-- CI untuk commit `743294a` perlu dipastikan selesai.
+- Commit terakhir yang sudah di-push: `7f97b57` (simulasi pembayaran dan riwayat transaksi).
+- Perubahan Node.js WebSocket, structured retry log, SECRET_TOKEN check, audit endpoint grouping, dan pembaruan dokumentasi masih perlu di-commit dan di-push setelah verifikasi akhir.
+- CI untuk commit terbaru perlu diverifikasi setelah push.
 
 - Tag `v1.0.0` tidak dipindahkan. Buat tag rilis baru hanya setelah seluruh fitur wajib benar-benar selesai.
 

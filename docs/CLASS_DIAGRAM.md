@@ -3,7 +3,7 @@
 
 ### 1. Deskripsi
 
-Class Diagram menggambarkan struktur kelas yang digunakan dalam sistem War Ticket Bioskop. Diagram ini mencakup interface, implementasi interface, service, repository, dan model database.
+Class Diagram menggambarkan struktur kelas backend dan komponen real-time Node.js yang digunakan dalam sistem War Ticket Bioskop. Diagram ini mencakup interface, implementasi interface, service, repository, dan model database.
 
 Sistem menggunakan arsitektur berlapis. Repository bertugas mengakses database, service menangani proses bisnis, sedangkan interface digunakan untuk menentukan kontrak perilaku komponen tertentu.
 
@@ -117,6 +117,12 @@ namespace Services {
         +get_tickets_by_booking(booking_id)
     }
 
+    class PaymentService {
+        -db
+        +simulate_payment(booking_id, payment_method, simulate_result)
+        +get_payment_history(booking_id)
+    }
+
     class RetryService {
         -max_retries
         -base_delay
@@ -135,6 +141,15 @@ namespace Services {
         +get_history()
         -_create_event(event)
         -_periodic_broadcast()
+    }
+
+    class NodeWebSocketServer {
+        -clients
+        -port
+        -heartbeat_ms
+        +broadcast(event)
+        +handle_connection(socket)
+        +get_online_count()
     }
 }
 
@@ -227,6 +242,7 @@ namespace Models {
     class Ticket {
         +id
         +booking_id
+        +showtime_id
         +seat_number
         +ticket_code
         +status
@@ -239,6 +255,17 @@ namespace Models {
         +endpoint
         +status_code
         +created_at
+    }
+
+    class Payment {
+        +id
+        +booking_id
+        +amount
+        +payment_method
+        +status
+        +transaction_reference
+        +created_at
+        +paid_at
     }
 }
 
@@ -267,12 +294,16 @@ BookingService --> TicketRepository
 BookingService --> TicketService
 
 TicketService --> TicketRepository
+PaymentService --> Booking
+PaymentService --> Payment
+PaymentService --> Ticket
 
 UserRepository --> User
 MovieRepository --> Movie
 ShowtimeRepository --> Showtime
 BookingRepository --> Booking
 TicketRepository --> Ticket
+PaymentService --> Payment : creates
 
 DatabaseLogTracker --> AuditLog : stores
 
@@ -280,6 +311,8 @@ Showtime "0..*" --> "1" Movie : movie
 Booking "0..*" --> "1" User : user
 Booking "0..*" --> "1" Showtime : showtime
 Ticket "0..*" --> "1" Booking : booking
+Payment "0..*" --> "1" Booking : booking
+FrontendWebSocketClient --> NodeWebSocketServer : WebSocket
 ```
 
 ### 3. Penjelasan Komponen
@@ -310,10 +343,12 @@ Service bertanggung jawab menangani proses bisnis sistem.
 - `ShowtimeService`: menangani jadwal tayang serta validasi film dan waktu tayang.
 - `BookingService`: menangani pemesanan, validasi kursi, perhitungan harga, dan pembuatan tiket.
 - `TicketService`: menangani pembuatan dan pengelolaan tiket.
+- `PaymentService`: menangani simulasi pembayaran, perubahan status pemesanan, penerbitan tiket setelah pembayaran sukses, dan pembatalan serta pelepasan reservasi saat pembayaran gagal.
 - `AIEvaluationService`: menghubungkan proses evaluasi jawaban dengan implementasi `IAIEvaluator`.
 - `AuditLogService`: mengelola pencatatan dan pembacaan audit log.
 - `RetryService`: menangani percobaan ulang operasi ketika terjadi kegagalan dan menyediakan mekanisme fallback.
-- `ConnectionManager`: mengelola koneksi WebSocket, jumlah pengguna online, riwayat koneksi, dan heartbeat.
+- `ConnectionManager`: implementasi WebSocket FastAPI yang tetap tersedia untuk pengujian backend.
+- `NodeWebSocketServer`: server Node.js (`ws`) yang digunakan frontend untuk online count, event koneksi, timestamp, dan heartbeat lima detik.
 
 #### D. Repositories
 
@@ -335,7 +370,8 @@ Model merupakan representasi tabel database yang digunakan sistem.
 - `Movie`: menyimpan informasi film.
 - `Showtime`: menyimpan jadwal penayangan film.
 - `Booking`: menyimpan informasi pemesanan tiket.
-- `Ticket`: menyimpan informasi tiket yang diterbitkan.
+- `Ticket`: menyimpan informasi tiket yang diterbitkan setelah pembayaran berhasil.
+- `Payment`: menyimpan riwayat pembayaran simulasi untuk setiap pemesanan.
 - `AuditLog`: menyimpan catatan aktivitas request API.
 
 ### 4. Relasi Antar Kelas
@@ -347,12 +383,14 @@ Relasi antar kelas dalam sistem dapat dijelaskan sebagai berikut:
 3. `AIEvaluationService` menggunakan `IAIEvaluator` melalui dependency injection.
 4. `AuditLogService` menggunakan `ILogTracker` untuk pencatatan dan pembacaan audit log.
 5. Setiap service utama menggunakan repository yang sesuai untuk mengakses database.
-6. `BookingService` menggunakan beberapa repository dan `TicketService` untuk menjalankan proses pemesanan.
-7. `DatabaseLogTracker` menyimpan data ke model `AuditLog`.
-8. Satu `Movie` dapat memiliki banyak `Showtime`.
-9. Satu `User` dapat memiliki banyak `Booking`.
-10. Satu `Showtime` dapat digunakan dalam banyak `Booking`.
-11. Satu `Booking` dapat memiliki banyak `Ticket`.
+6. `BookingService` menggunakan beberapa repository dan `TicketService` untuk membuat booking berstatus pending serta reservasi kursi.
+7. `PaymentService` mengubah status booking dan tiket berdasarkan hasil simulasi pembayaran.
+8. `NodeWebSocketServer` mengirim event koneksi dan heartbeat ke seluruh klien frontend.
+9. `DatabaseLogTracker` menyimpan data ke model `AuditLog`.
+10. Satu `Movie` dapat memiliki banyak `Showtime`.
+11. Satu `User` dapat memiliki banyak `Booking`.
+12. Satu `Showtime` dapat digunakan dalam banyak `Booking`.
+13. Satu `Booking` dapat memiliki banyak `Ticket` dan `Payment`.
 
 ### 5. Kesimpulan
 

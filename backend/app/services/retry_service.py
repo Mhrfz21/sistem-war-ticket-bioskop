@@ -3,10 +3,26 @@ import json
 import logging
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Callable, Any, Optional
 
 
 logger = logging.getLogger("retry_service")
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+LOG_DIRECTORY = PROJECT_ROOT / "logs"
+RETRY_LOG_FILE = LOG_DIRECTORY / "retry_fallback.jsonl"
+LOG_DIRECTORY.mkdir(parents=True, exist_ok=True)
+
+if not any(
+    isinstance(handler, logging.FileHandler)
+    and Path(handler.baseFilename) == RETRY_LOG_FILE
+    for handler in logger.handlers
+):
+    file_handler = logging.FileHandler(RETRY_LOG_FILE, encoding="utf-8")
+    file_handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(file_handler)
+
+logger.setLevel(logging.INFO)
 
 
 class RetryService:

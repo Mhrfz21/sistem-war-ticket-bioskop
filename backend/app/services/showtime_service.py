@@ -1,5 +1,5 @@
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.repositories.showtime_repository import ShowtimeRepository
 from app.repositories.movie_repository import MovieRepository
@@ -20,16 +20,28 @@ class ShowtimeService:
         self.showtime_repository = showtime_repository
         self.movie_repository = movie_repository
 
+    @staticmethod
+    def normalize_datetime(value):
+        if value.tzinfo is not None:
+            return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value
+
     def validate_showtime(self, start_time, end_time):
+        start_time = self.normalize_datetime(start_time)
+        end_time = self.normalize_datetime(end_time)
+
         if start_time >= end_time:
             raise InvalidMovieDataError(
                 "Waktu mulai harus lebih awal dari waktu selesai"
             )
 
-        if start_time <= datetime.now():
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if start_time <= now:
             raise InvalidMovieDataError(
                 "Jadwal tayang harus berada di waktu mendatang"
             )
+
+        return start_time, end_time
 
     def create_showtime(self, showtime_data):
         movie = self.movie_repository.get_by_id(
@@ -39,12 +51,16 @@ class ShowtimeService:
         if not movie:
             raise MovieNotFoundError("Film tidak ditemukan")
 
-        self.validate_showtime(
+        start_time, end_time = self.validate_showtime(
             showtime_data.start_time,
             showtime_data.end_time
         )
+        normalized_data = showtime_data.model_copy(update={
+            "start_time": start_time,
+            "end_time": end_time
+        })
 
-        return self.showtime_repository.create(showtime_data)
+        return self.showtime_repository.create(normalized_data)
 
     def get_showtimes(self):
         return self.showtime_repository.get_all()
@@ -86,11 +102,14 @@ class ShowtimeService:
             "end_time", showtime.end_time
         )
 
-        self.validate_showtime(start_time, end_time)
+        start_time, end_time = self.validate_showtime(start_time, end_time)
+        update_data["start_time"] = start_time
+        update_data["end_time"] = end_time
+        normalized_data = showtime_data.model_copy(update=update_data)
 
         return self.showtime_repository.update(
             showtime,
-            showtime_data
+            normalized_data
         )
 
     def delete_showtime(self, showtime_id):

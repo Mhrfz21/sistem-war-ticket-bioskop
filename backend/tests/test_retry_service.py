@@ -4,7 +4,7 @@ import pytest
 
 from unittest.mock import patch
 
-from app.services.retry_service import RetryService
+from app.services.retry_service import RetryService, RETRY_LOG_FILE
 
 
 def test_operation_success_without_retry():
@@ -128,3 +128,23 @@ def test_invalid_retry_configuration():
 
     with pytest.raises(ValueError):
         RetryService(base_delay=-1)
+
+
+def test_retry_writes_structured_json_to_file():
+    service = RetryService(max_retries=0, base_delay=0)
+    service.execute(
+        operation=lambda: "hasil",
+        service_name="file_logging_service"
+    )
+
+    lines = RETRY_LOG_FILE.read_text(encoding="utf-8").splitlines()
+    log_data = next(
+        json.loads(line)
+        for line in reversed(lines)
+        if json.loads(line).get("service") == "file_logging_service"
+    )
+
+    assert log_data["status"] == "success"
+    assert log_data["attempt"] == 1
+    assert log_data["fallback"] is False
+    assert "timestamp" in log_data

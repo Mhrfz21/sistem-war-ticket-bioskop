@@ -61,9 +61,21 @@ Buka terminal baru pada direktori utama, aktifkan virtual environment, lalu jala
 $env:PYTHONPATH = "backend"
 python -m pytest -v
 git diff --check
+
+# Pengujian server WebSocket Node.js
+npm ci --prefix websocket-server
+npm run build --prefix websocket-server
+npm test --prefix websocket-server
 ```
 
-Hasil yang diharapkan pada kondisi kode saat panduan ini dibuat: **40 tes lulus**. Peringatan deprecation dari dependensi/model dapat muncul dan perlu dievaluasi terpisah dari status lulus/gagal tes.
+Untuk memeriksa variabel `SECRET_TOKEN` tanpa menampilkan nilainya, jalankan dari folder `backend`:
+
+```powershell
+$env:PYTHONPATH = "."
+python -m app.utils.env_check
+```
+
+Hasil yang diharapkan pada kondisi kode saat panduan ini dibuat: **60 tes backend lulus** dan satu tes integrasi WebSocket Node.js lulus. Peringatan deprecation dari dependensi/model dapat muncul dan perlu dievaluasi terpisah dari status lulus/gagal tes.
 
 ## 4. Skenario Demonstrasi Manual
 
@@ -91,7 +103,7 @@ Gunakan Swagger UI dan data database lokal. Periksa respons setiap langkah sebel
 12. **Pemesanan bersamaan** — kirim dua request booking secara bersamaan untuk jadwal dan kursi yang sama menggunakan dua sesi/klien berbeda. Pada MySQL, satu request harus berhasil dan request lainnya ditolak. Hasil uji langsung pada database lokal telah menunjukkan perilaku tersebut; data sementara dibersihkan setelah uji.
 13. **AI evaluator** — jalankan `POST /ai-evaluation/evaluate` dengan field `answer` dan `reference`. Jelaskan bahwa implementasi saat ini menggunakan mock evaluator, bukan layanan AI eksternal.
 14. **Audit log** — jalankan `GET /audit-logs` dan periksa catatan request.
-15. **WebSocket** — buka koneksi `ws://127.0.0.1:8000/ws` menggunakan dua klien WebSocket, lalu periksa `GET /ws/status`. Perilaku pesan mengikuti implementasi WebSocket yang tersedia.
+15. **WebSocket Node.js** — pastikan Terminal 2 menjalankan `npm start` dari folder `websocket-server`. Buka halaman Monitoring Real-Time di aplikasi; koneksi menggunakan `ws://127.0.0.1:8765`. Buka dua browser/klien, periksa online count, event masuk/keluar, dan heartbeat otomatis setiap lima detik. Health server dapat diperiksa melalui `GET http://127.0.0.1:8765/health`.
 16. **CSR dan SSR** — buka kedua alamat di atas. CSR mengambil data film dari API pada browser; SSR mengirim HTML yang telah berisi data film dari server.
 
 Catatan: endpoint pengelolaan film, jadwal, dan audit log mengikuti konfigurasi aplikasi saat ini. Jangan menganggap seluruh endpoint memerlukan token hanya karena endpoint login menghasilkan token.

@@ -351,10 +351,14 @@ async function renderAudit() {
   const rows = data.history.slice(0, 50).map((entry) => `
     <tr><td>${escapeHtml(entry.ip_address)}</td><td>${escapeHtml(entry.endpoint)}</td>
     <td><span class="status-tag">${entry.status_code}</span></td></tr>`).join("");
+  const groupedEndpoints = Object.entries(data.endpoints_by_status || {}).map(([status, endpoints]) =>
+    `<tr><td>${status}</td><td>${endpoints.map(escapeHtml).join(", ")}</td></tr>`
+  ).join("");
   pageContent.innerHTML = pageHeader("PEMANTAUAN", "Audit log", "Riwayat request yang tercatat oleh sistem.") +
     `<div class="stats-grid">${statCard("Total request", data.total_requests)}
       ${statCard("IP unik", data.unique_ip_count)}
       ${statCard("Status 200", data.requests_by_status["200"] || 0)}</div>
+      <section class="panel"><h2>Endpoint berdasarkan status HTTP</h2><div class="table-wrap"><table><thead><tr><th>Status</th><th>Endpoint</th></tr></thead><tbody>${groupedEndpoints || "<tr><td colspan=\"2\">Belum ada aktivitas.</td></tr>"}</tbody></table></div></section>
       <section class="panel"><h2>50 aktivitas terbaru</h2><div class="table-wrap"><table><thead><tr><th>IP</th><th>Endpoint</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
@@ -363,7 +367,7 @@ function renderRealtime() {
     `<section class="panel"><div class="realtime-top"><div><span class="eyebrow">PENGGUNA ONLINE</span><strong id="online-count">0</strong></div>
     <span id="ws-state" class="status-tag">Menghubungkan...</span></div><div id="ws-history" class="event-list"></div></section>`;
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-  socket = new WebSocket(`${protocol}//${location.host}/ws`);
+  socket = new WebSocket(`${protocol}//${location.hostname}:8765`);
   socket.onopen = () => { $("#ws-state").textContent = "Terhubung"; $("#ws-state").className = "status-tag success"; };
   socket.onmessage = (message) => {
     const event = JSON.parse(message.data);
@@ -456,9 +460,17 @@ pageContent.addEventListener("click", async (event) => {
       const showtime = await api(`/showtimes/${editShowtime.dataset.editShowtime}`);
       const price = prompt("Harga tiket baru", showtime.price);
       if (price === null) return;
+      const studio = prompt("Nama studio", showtime.studio);
+      if (studio === null) return;
+      const totalSeats = prompt("Kapasitas kursi", showtime.total_seats);
+      if (totalSeats === null) return;
       if (!Number.isFinite(Number(price)) || Number(price) <= 0) throw new Error("Harga harus lebih dari nol.");
-      await api(`/showtimes/${showtime.id}`, { method: "PUT", body: JSON.stringify({ price: Number(price) }) });
-      showToast("Harga jadwal berhasil diperbarui.");
+      if (!Number.isInteger(Number(totalSeats)) || Number(totalSeats) < 1) throw new Error("Kapasitas kursi minimal satu.");
+      if (!studio.trim()) throw new Error("Nama studio wajib diisi.");
+      await api(`/showtimes/${showtime.id}`, { method: "PUT", body: JSON.stringify({
+        price: Number(price), studio: studio.trim(), total_seats: Number(totalSeats)
+      }) });
+      showToast("Harga, studio, dan kapasitas kursi berhasil diperbarui.");
       await renderAdmin();
     } catch (error) { showToast(error.message, true); }
     return;

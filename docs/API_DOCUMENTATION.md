@@ -242,7 +242,7 @@ Endpoint rendering digunakan untuk menyediakan halaman dengan pendekatan CSR dan
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/audit-logs` | Menampilkan catatan aktivitas sistem (khusus admin) |
+| GET | `/audit-logs` | Menampilkan total request, frekuensi status, endpoint per status, IP unik, dan riwayat aktivitas (khusus admin) |
 
 Audit log digunakan untuk mencatat aktivitas yang terjadi pada sistem sehingga aktivitas tersebut dapat ditinjau kembali untuk kebutuhan pemantauan dan pemeriksaan.
 

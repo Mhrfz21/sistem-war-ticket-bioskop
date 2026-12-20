@@ -5,7 +5,7 @@
 
 Entity Relationship Diagram (ERD) merupakan diagram yang menggambarkan struktur database serta hubungan antarentitas di dalam suatu sistem.
 
-Pada Sistem War Ticket Bioskop, database menggunakan enam tabel utama, yaitu `users`, `movies`, `showtimes`, `bookings`, `tickets`, dan `audit_logs`.
+Pada Sistem War Ticket Bioskop, database menggunakan tujuh tabel, yaitu `users`, `movies`, `showtimes`, `bookings`, `tickets`, `payments`, dan `audit_logs`.
 
 ERD ini disusun berdasarkan model SQLAlchemy dan konfigurasi migrasi database yang digunakan dalam aplikasi.
 
@@ -17,6 +17,7 @@ erDiagram
     MOVIES ||--o{ SHOWTIMES : memiliki
     SHOWTIMES ||--o{ BOOKINGS : digunakan
     BOOKINGS ||--o{ TICKETS : menghasilkan
+    BOOKINGS ||--o{ PAYMENTS : memiliki
 
     USERS {
         int id PK
@@ -60,10 +61,22 @@ erDiagram
     TICKETS {
         int id PK
         int booking_id FK
+        int showtime_id FK
         varchar seat_number
         varchar ticket_code UK
         varchar status
         datetime issued_at
+    }
+
+    PAYMENTS {
+        int id PK
+        int booking_id FK
+        numeric amount
+        varchar payment_method
+        varchar status
+        varchar transaction_reference UK
+        datetime created_at
+        datetime paid_at
     }
 
     AUDIT_LOGS {
@@ -141,7 +154,20 @@ Tabel `tickets` menyimpan informasi tiket yang dihasilkan dari pemesanan.
 - `status`: status tiket.
 - `issued_at`: waktu penerbitan tiket.
 
-**F. Tabel Audit Logs**
+**F. Tabel Payments**
+
+Tabel `payments` menyimpan riwayat simulasi pembayaran untuk pemesanan.
+
+- `id`: Primary Key.
+- `booking_id`: Foreign Key yang mengacu pada `bookings.id`.
+- `amount`: jumlah pembayaran.
+- `payment_method`: metode simulasi, seperti QRIS, transfer, atau e-wallet.
+- `status`: status pembayaran (`paid` atau `failed`).
+- `transaction_reference`: referensi transaksi unik.
+- `created_at`: waktu pembuatan transaksi.
+- `paid_at`: waktu pembayaran berhasil, jika berhasil.
+
+**G. Tabel Audit Logs**
 
 Tabel `audit_logs` menyimpan catatan aktivitas request pada sistem.
 
@@ -157,7 +183,8 @@ Tabel `audit_logs` menyimpan catatan aktivitas request pada sistem.
 2. **Movies dan Showtimes:** satu film dapat memiliki beberapa jadwal tayang. Setiap jadwal tayang mengacu pada satu film.
 3. **Showtimes dan Bookings:** satu jadwal tayang dapat digunakan dalam beberapa pemesanan. Setiap pemesanan mengacu pada satu jadwal tayang.
 4. **Bookings dan Tickets:** satu pemesanan dapat menghasilkan beberapa tiket. Setiap tiket mengacu pada satu pemesanan.
-5. **Audit Logs:** tabel ini berdiri sendiri dan tidak memiliki Foreign Key ke tabel lainnya.
+5. **Bookings dan Payments:** satu pemesanan dapat memiliki beberapa catatan percobaan pembayaran; setiap pembayaran terkait satu pemesanan.
+6. **Audit Logs:** tabel ini berdiri sendiri dan tidak memiliki Foreign Key ke tabel lainnya.
 
 ### 5. Primary Key dan Foreign Key
 
@@ -167,7 +194,8 @@ Tabel `audit_logs` menyimpan catatan aktivitas request pada sistem.
 | movies | id | - |
 | showtimes | id | movie_id |
 | bookings | id | user_id, showtime_id |
-| tickets | id | booking_id |
+| tickets | id | booking_id, showtime_id |
+| payments | id | booking_id |
 | audit_logs | id | - |
 
 ### 6. Normalisasi dan Integritas Data
@@ -179,6 +207,8 @@ Integritas data diterapkan melalui:
 - Foreign Key untuk menjaga hubungan antartabel.
 - Unique pada email pengguna.
 - Unique pada kode tiket.
+- Unique gabungan `showtime_id` dan `seat_number` untuk mencegah satu kursi dipesan lebih dari sekali pada jadwal yang sama.
+- Unique pada referensi transaksi pembayaran.
 - Pengaturan kolom wajib dan opsional sesuai kebutuhan data.
 - Nilai default pada beberapa kolom, seperti status dan waktu pencatatan.
 
@@ -186,6 +216,6 @@ Struktur tabel ini membantu menjaga konsistensi data, mengurangi pengulangan inf
 
 ### 7. Kesimpulan
 
-ERD Sistem War Ticket Bioskop menggambarkan enam tabel yang saling mendukung proses registrasi pengguna, pengelolaan film, jadwal tayang, pemesanan, penerbitan tiket, dan pencatatan aktivitas sistem.
+ERD Sistem War Ticket Bioskop menggambarkan tujuh tabel yang mendukung registrasi pengguna, pengelolaan film dan jadwal, pemesanan, reservasi kursi, pembayaran simulasi, penerbitan tiket, serta pencatatan aktivitas sistem.
 
 Penggunaan Primary Key, Foreign Key, batasan Unique, serta pengaturan kolom wajib dan opsional membantu menjaga konsistensi dan integritas data. Dengan struktur tersebut, database dapat mendukung proses utama aplikasi Sistem War Ticket Bioskop.

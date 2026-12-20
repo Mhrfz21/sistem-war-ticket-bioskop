@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from collections import defaultdict
 
 from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -150,9 +151,18 @@ def get_audit_logs(
         AuditLog.id.desc()
     ).all()
 
+    endpoint_rows = db.query(
+        AuditLog.status_code,
+        AuditLog.endpoint
+    ).order_by(AuditLog.id.desc()).all()
+    endpoints_by_status = defaultdict(list)
+    for status_code, endpoint in endpoint_rows:
+        endpoints_by_status[status_code].append(endpoint)
+
     return {
         "total_requests": total_requests,
         "requests_by_status": requests_by_status,
+        "endpoints_by_status": dict(endpoints_by_status),
         "unique_ip_count": unique_ip_count,
         "history": [
             {

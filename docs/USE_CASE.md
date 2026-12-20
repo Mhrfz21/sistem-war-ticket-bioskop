@@ -9,11 +9,15 @@ Use Case Diagram digunakan untuk menggambarkan hubungan antara aktor dengan fung
 
 ## 2. Aktor
 
-**Pengguna/Klien Sistem**
+**Pengguna**
 
-Pengguna atau klien sistem merupakan pihak yang berinteraksi dengan aplikasi melalui endpoint backend maupun halaman web yang tersedia.
+Melakukan registrasi/login, melihat film dan jadwal, memilih kursi, melakukan pemesanan, menjalankan pembayaran simulasi, dan melihat tiket miliknya.
 
-Diagram ini menggunakan satu aktor umum karena sistem belum menerapkan pembagian hak akses berdasarkan role secara khusus.
+**Admin**
+
+Mengelola film dan jadwal serta melihat dashboard, laporan, dan audit log.
+
+Kedua aktor berinteraksi dengan aplikasi melalui halaman web dan REST API sesuai hak akses masing-masing.
 
 ## 3. Daftar Use Case
 
@@ -33,12 +37,18 @@ Diagram ini menggunakan satu aktor umum karena sistem belum menerapkan pembagian
 | UC-12 | Mengakses Halaman SSR | Mengakses halaman dengan Server-Side Rendering |
 | UC-13 | Melihat Audit Log | Melihat catatan aktivitas request sistem |
 | UC-14 | Memeriksa Kondisi Sistem | Memeriksa kondisi layanan melalui endpoint health |
+| UC-15 | Memilih Kursi | Melihat ketersediaan dan memilih kursi pada jadwal tayang |
+| UC-16 | Membayar Pemesanan | Menjalankan simulasi pembayaran dan melihat riwayat transaksi |
+| UC-17 | Melihat Dashboard | Melihat ringkasan aktivitas pengguna atau statistik admin |
+| UC-18 | Melihat Laporan | Melihat ringkasan pemesanan dan pendapatan (admin) |
+| UC-19 | Mengelola Data Admin | Mengelola film dan jadwal tayang dengan hak akses admin |
 
 ## 4. Diagram Use Case
 
 ```mermaid
 flowchart LR
-    U["Pengguna / Klien Sistem"]
+    U["Pengguna"]
+    A["Admin"]
 
     subgraph S["Sistem War Ticket Bioskop"]
         UC1(["Registrasi"])
@@ -55,12 +65,15 @@ flowchart LR
         UC12(["Mengakses Halaman SSR"])
         UC13(["Melihat Audit Log"])
         UC14(["Memeriksa Kondisi Sistem"])
+        UC15(["Memilih Kursi"])
+        UC16(["Membayar Pemesanan"])
+        UC17(["Melihat Dashboard"])
+        UC18(["Melihat Laporan"])
+        UC19(["Mengelola Data Admin"])
     end
 
     U --- UC1
     U --- UC2
-    U --- UC3
-    U --- UC4
     U --- UC5
     U --- UC6
     U --- UC7
@@ -69,16 +82,30 @@ flowchart LR
     U --- UC10
     U --- UC11
     U --- UC12
-    U --- UC13
     U --- UC14
+    U --- UC15
+    U --- UC16
+    U --- UC17
+    A --- UC2
+    A --- UC3
+    A --- UC4
+    A --- UC6
+    A --- UC7
+    A --- UC9
+    A --- UC10
+    A --- UC13
+    A --- UC14
+    A --- UC17
+    A --- UC18
+    A --- UC19
 ```
 
 ## 5. Penjelasan Use Case
 
 1. **Registrasi:** pengguna mengirimkan data nama, email, dan password untuk membuat akun baru.
 2. **Login:** pengguna mengirimkan email dan password untuk memperoleh token autentikasi.
-3. **Mengelola Film:** pengguna atau klien sistem dapat menambahkan, melihat, memperbarui, dan menghapus data film.
-4. **Mengelola Jadwal:** pengguna atau klien sistem dapat mengelola jadwal penayangan film.
+3. **Mengelola Film:** admin dapat menambahkan, melihat, memperbarui, dan menghapus data film.
+4. **Mengelola Jadwal:** admin dapat menambah, melihat, memperbarui harga/studio/kapasitas kursi, dan menghapus jadwal penayangan film.
 5. **Mengelola Pemesanan:** pengguna atau klien sistem dapat membuat pemesanan, melihat daftar pemesanan, melihat detail, dan menghapus pemesanan.
 6. **Melihat Tiket:** pengguna atau klien sistem dapat melihat daftar tiket dan detail tiket berdasarkan ID.
 7. **Melihat Tiket Berdasarkan Pemesanan:** pengguna atau klien sistem dapat menampilkan tiket yang terhubung dengan suatu pemesanan.
@@ -87,8 +114,13 @@ flowchart LR
 10. **Komunikasi WebSocket:** klien dapat menggunakan koneksi WebSocket untuk komunikasi real-time.
 11. **Mengakses Halaman CSR:** pengguna dapat membuka halaman yang menggunakan metode Client-Side Rendering.
 12. **Mengakses Halaman SSR:** pengguna dapat membuka halaman yang menggunakan metode Server-Side Rendering.
-13. **Melihat Audit Log:** pengguna atau klien sistem dapat mengakses catatan aktivitas request yang tersimpan.
+13. **Melihat Audit Log:** admin dapat mengakses catatan aktivitas request yang tersimpan.
 14. **Memeriksa Kondisi Sistem:** pengguna atau klien sistem dapat memeriksa kondisi layanan backend melalui endpoint health.
+15. **Memilih Kursi:** pengguna melihat peta kursi, status tersedia/terisi, dan memilih kursi untuk jadwal tertentu.
+16. **Membayar Pemesanan:** pengguna menjalankan simulasi pembayaran QRIS, transfer, atau e-wallet. Pembayaran sukses menerbitkan tiket; pembayaran gagal membatalkan booking dan melepas reservasi.
+17. **Melihat Dashboard:** pengguna melihat ringkasan pemesanan miliknya, sedangkan admin melihat statistik sistem.
+18. **Melihat Laporan:** admin melihat ringkasan jumlah pengguna, film, jadwal, pemesanan, tiket, dan pendapatan terkonfirmasi.
+19. **Mengelola Data Admin:** admin dapat menambah, mengubah, dan menghapus data film serta jadwal tayang.
 
 ## 6. Kesimpulan
 
@@ -96,4 +128,4 @@ Use Case Diagram Sistem War Ticket Bioskop menggambarkan interaksi antara penggu
 
 Diagram ini memberikan gambaran mengenai ruang lingkup fungsional sistem dan dapat digunakan sebagai acuan dalam proses pengembangan serta pengujian aplikasi.
 
-**Catatan:** Diagram menggambarkan fungsi yang tersedia pada aplikasi. Diagram ini tidak menyatakan bahwa seluruh endpoint dilindungi autentikasi atau memiliki pembagian hak akses berdasarkan role.
+**Catatan:** pengguna biasa hanya mengakses data miliknya sendiri. Fungsi pengelolaan film/jadwal, dashboard admin, laporan, dan audit log dibatasi untuk role admin.
