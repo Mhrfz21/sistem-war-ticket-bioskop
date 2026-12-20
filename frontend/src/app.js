@@ -45,8 +45,14 @@ function money(value) {
 
 function dateTime(value) {
   if (!value) return "-";
-  return new Date(value).toLocaleString("id-ID", {
-    dateStyle: "medium", timeStyle: "short"
+  const normalizedValue = typeof value === "string"
+    && !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)
+    ? `${value}Z`
+    : value;
+  return new Date(normalizedValue).toLocaleString("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Makassar"
   });
 }
 
@@ -244,11 +250,15 @@ async function renderBookings() {
     ]);
     const paymentHistory = payments.map((payment) => `<p class="muted small">Pembayaran ${escapeHtml(payment.payment_method)}: ${escapeHtml(payment.status)} · ${escapeHtml(payment.transaction_reference)}</p>`).join("");
     const paymentAction = booking.status === "pending"
-      ? `<button class="button button-primary" data-pay-booking="${booking.id}">Bayar simulasi (QRIS)</button>`
+      ? `<div class="button-row">
+          <button class="button button-primary" data-pay-booking="${booking.id}" data-pay-result="success">Simulasikan berhasil (QRIS)</button>
+          <button class="button button-danger" data-pay-booking="${booking.id}" data-pay-result="failed">Simulasikan gagal (QRIS)</button>
+        </div>`
       : "";
     return `<article class="booking-card"><div class="panel-heading"><div><p class="eyebrow">BOOKING #${booking.id}</p>
-      <h2>Jadwal #${booking.showtime_id}</h2></div><span class="status-tag">${escapeHtml(booking.status)}</span></div>
+      <h2>Jadwal #${booking.showtime_id}</h2></div><span class="status-tag ${booking.status === "confirmed" ? "success" : ["cancelled", "expired"].includes(booking.status) ? "danger" : ""}">${escapeHtml(booking.status)}</span></div>
       <p>${dateTime(booking.booking_time)} · ${money(booking.total_price)}</p>
+      ${booking.status === "pending" && booking.expires_at ? `<p class="muted small">Batas pembayaran: ${dateTime(booking.expires_at)}</p>` : ""}
       ${paymentHistory}${paymentAction}
       <div class="ticket-codes">${tickets.map((ticket) => `<span>${escapeHtml(ticket.seat_number)} · ${escapeHtml(ticket.ticket_code)}</span>`).join("")}</div>
       </article>`;
@@ -424,14 +434,21 @@ pageContent.addEventListener("click", async (event) => {
   if (select) return selectShowtime(Number(select.dataset.selectShowtime));
   const payBooking = event.target.closest("[data-pay-booking]");
   if (payBooking) {
-    payBooking.disabled = true;
-    payBooking.textContent = "Memproses pembayaran...";
+    const result = payBooking.dataset.payResult;
+    const bookingId = payBooking.dataset.payBooking;
+    if (result === "failed" && !confirm("Simulasikan pembayaran gagal? Booking akan dibatalkan dan kursi dikembalikan.")) return;
+    const actionButtons = pageContent.querySelectorAll(`[data-pay-booking="${bookingId}"]`);
+    actionButtons.forEach((button) => { button.disabled = true; });
     try {
-      await api(`/payments/${payBooking.dataset.payBooking}/simulate`, {
+      await api(`/payments/${bookingId}/simulate`, {
         method: "POST",
-        body: JSON.stringify({ payment_method: "qris", simulate_result: "success" })
+        body: JSON.stringify({ payment_method: "qris", simulate_result: result })
       });
-      showToast("Pembayaran simulasi berhasil. E-ticket telah diterbitkan.");
+      if (result === "failed") {
+        showToast("Pembayaran gagal. Pemesanan dibatalkan dan kursi dikembalikan.");
+      } else {
+        showToast("Pembayaran berhasil. E-ticket telah diterbitkan.");
+      }
       await renderBookings();
     } catch (error) { showToast(error.message, true); await renderBookings(); }
     return;
@@ -460,17 +477,11 @@ pageContent.addEventListener("click", async (event) => {
       const showtime = await api(`/showtimes/${editShowtime.dataset.editShowtime}`);
       const price = prompt("Harga tiket baru", showtime.price);
       if (price === null) return;
-      const studio = prompt("Nama studio", showtime.studio);
-      if (studio === null) return;
-      const totalSeats = prompt("Kapasitas kursi", showtime.total_seats);
-      if (totalSeats === null) return;
       if (!Number.isFinite(Number(price)) || Number(price) <= 0) throw new Error("Harga harus lebih dari nol.");
-      if (!Number.isInteger(Number(totalSeats)) || Number(totalSeats) < 1) throw new Error("Kapasitas kursi minimal satu.");
-      if (!studio.trim()) throw new Error("Nama studio wajib diisi.");
       await api(`/showtimes/${showtime.id}`, { method: "PUT", body: JSON.stringify({
-        price: Number(price), studio: studio.trim(), total_seats: Number(totalSeats)
+        price: Number(price)
       }) });
-      showToast("Harga, studio, dan kapasitas kursi berhasil diperbarui.");
+      showToast("Harga tiket berhasil diperbarui.");
       await renderAdmin();
     } catch (error) { showToast(error.message, true); }
     return;

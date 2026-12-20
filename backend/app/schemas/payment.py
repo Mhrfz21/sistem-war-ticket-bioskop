@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class PaymentSimulationCreate(BaseModel):
-    payment_method: Literal["qris", "bank_transfer", "e_wallet"] = "qris"
+    payment_method: str = Field(default="qris", min_length=1, max_length=32)
     simulate_result: Literal["success", "failed"] = "success"
 
 

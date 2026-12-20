@@ -94,6 +94,8 @@ Endpoint ini digunakan untuk mengelola jadwal penayangan film.
 - `studio`: Nama studio, maksimal 50 karakter.
 - `total_seats`: Jumlah kursi dengan nilai positif.
 
+Sistem menolak jadwal yang waktunya bertumpang tindih pada studio yang sama. Film tidak dapat dihapus jika masih memiliki jadwal, dan jadwal tidak dapat dihapus jika sudah memiliki riwayat pemesanan.
+
 ### 3.3 Booking Management
 
 Endpoint ini digunakan untuk mengelola pemesanan tiket bioskop.
@@ -123,6 +125,8 @@ Endpoint ini digunakan untuk mengelola pemesanan tiket bioskop.
 - `user_id`: ID pengguna yang melakukan pemesanan.
 - `showtime_id`: ID jadwal tayang yang dipilih.
 - `seat_numbers`: Daftar nomor kursi yang dipesan dan wajib berisi minimal satu kursi.
+
+Booking baru berstatus `pending` dan memiliki `expires_at` (default 10 menit setelah dibuat, diatur melalui `BOOKING_EXPIRY_MINUTES`). Jika batas waktu terlewati, booking diubah menjadi `expired` dan tiket reservasi dihapus saat endpoint booking, kursi, atau pembayaran berikutnya diakses.
 
 ### 3.4 Ticket Management
 
@@ -285,6 +289,7 @@ Beberapa kode status HTTP yang digunakan dalam API antara lain:
 | 201 | Data berhasil dibuat |
 | 204 | Request berhasil tanpa response body |
 | 400 | Request tidak dapat diproses |
+| 409 | Konflik data atau penghapusan data yang masih digunakan |
 | 401 | Pengguna belum terautentikasi |
 | 403 | Akses tidak diizinkan |
 | 404 | Data atau endpoint tidak ditemukan |
@@ -323,7 +328,7 @@ Swagger UI memungkinkan pengguna untuk:
 | GET | `/reports/summary` | Ringkasan laporan jumlah data dan pendapatan pemesanan terkonfirmasi | Admin |
 | GET | `/bookings/my` | Riwayat pemesanan milik akun yang sedang login | User/Admin |
 | GET | `/showtimes/{showtime_id}/seats` | Ketersediaan kursi pada jadwal tertentu | Publik |
-| POST | `/payments/{booking_id}/simulate` | Simulasi pembayaran QRIS/transfer/e-wallet; hasil sukses menerbitkan tiket, gagal membatalkan booking dan melepas kursi | Pemilik booking/Admin |
+| POST | `/payments/{booking_id}/simulate` | Simulasi pembayaran QRIS/transfer/e-wallet melalui strategi `IPaymentProcessor`; hasil sukses menerbitkan tiket, gagal membatalkan booking dan melepas kursi | Pemilik booking/Admin |
 | GET | `/payments/booking/{booking_id}` | Riwayat pembayaran untuk satu booking | Pemilik booking/Admin |
 
 Endpoint yang memodifikasi film dan jadwal (`POST`, `PUT`, dan `DELETE` pada `/movies` dan `/showtimes`) memerlukan token Bearer milik akun dengan role `admin`. Endpoint booking, tiket, dan pembayaran memerlukan token; pengguna biasa hanya dapat melihat/mengelola booking, pembayaran, serta tiket miliknya, sedangkan admin dapat melihat data seluruh pengguna. Booking baru berstatus `pending` dan tiket berstatus reservasi sampai pembayaran simulasi berhasil. Pembayaran berhasil mengubah booking menjadi `confirmed` dan menerbitkan tiket aktif; pembayaran gagal mengubah booking menjadi `cancelled` serta melepas kursi. Endpoint `/audit-logs`, `/dashboard/admin`, dan `/reports/summary` khusus admin.

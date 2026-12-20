@@ -48,14 +48,18 @@ test("two clients receive online count, disconnect event, and heartbeat", {
     await waitForHealth();
 
     first = new WebSocket(WS_URL);
-    await new Promise((resolve, reject) => {
-      first.once("open", resolve);
-      first.once("error", reject);
-    });
-    const firstConnected = await waitForMessage(
+    const firstConnectedPromise = waitForMessage(
       first,
       (event) => event.event === "client_connected" && event.online_count === 1
     );
+    const firstOpenPromise = new Promise((resolve, reject) => {
+      first.once("open", resolve);
+      first.once("error", reject);
+    });
+    const [firstConnected] = await Promise.all([
+      firstConnectedPromise,
+      firstOpenPromise
+    ]);
     assert.equal(firstConnected.online_count, 1);
 
     const firstSeesSecond = waitForMessage(
@@ -63,14 +67,18 @@ test("two clients receive online count, disconnect event, and heartbeat", {
       (event) => event.event === "client_connected" && event.online_count === 2
     );
     second = new WebSocket(WS_URL);
-    await new Promise((resolve, reject) => {
-      second.once("open", resolve);
-      second.once("error", reject);
-    });
-    const secondConnected = await waitForMessage(
+    const secondConnectedPromise = waitForMessage(
       second,
       (event) => event.event === "client_connected" && event.online_count === 2
     );
+    const secondOpenPromise = new Promise((resolve, reject) => {
+      second.once("open", resolve);
+      second.once("error", reject);
+    });
+    const [secondConnected] = await Promise.all([
+      secondConnectedPromise,
+      secondOpenPromise
+    ]);
     assert.equal(secondConnected.online_count, 2);
     assert.equal((await firstSeesSecond).online_count, 2);
 

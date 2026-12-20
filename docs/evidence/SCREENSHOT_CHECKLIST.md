@@ -1,44 +1,51 @@
 # Checklist Screenshot Pengumpulan
 
-Dokumen ini memisahkan bukti yang sudah tersedia di repository dan screenshot tambahan yang perlu diambil setelah aplikasi dijalankan.
+Dokumen ini hanya memuat bukti yang memang tersedia pada aplikasi atau dapat dihasilkan dari perintah proyek. Jangan mengambil screenshot run lama sebagai bukti untuk perubahan terbaru.
 
-## Bukti yang sudah tersedia
+## Bukti yang sudah tersedia di repository
 
-| Bukti | File |
-|---|---|
-| Halaman CSR daftar film | `P1_54_CSR_Halaman_Film.png` |
-| Halaman SSR daftar film | `P1_55_SSR_Halaman_Film.png` |
-| API daftar film pada Swagger | `P1_56_API_Daftar_Film.png` |
-| GitHub Actions (run lama) | `P1_57_GitHub_Actions_CI.png` — ambil ulang untuk run terbaru |
-| Lighthouse CSR Fast 3G | `lighthouse-csr-fast3g.json` dan laporan Markdown |
-| Lighthouse SSR Fast 3G | `lighthouse-ssr-fast3g.json` dan laporan Markdown |
-| Lighthouse halaman aplikasi | `lighthouse-app-desktop.json` dan laporan Markdown |
+| Bukti | File | Status |
+|---|---|---|
+| Halaman CSR daftar film | `P1_54_CSR_Halaman_Film.png` | Tersedia |
+| Halaman SSR daftar film | `P1_55_SSR_Halaman_Film.png` | Tersedia |
+| API daftar film pada Swagger | `P1_56_API_Daftar_Film.png` | Tersedia |
+| GitHub Actions | `P1_57_GitHub_Actions_CI.png` | Run lama; bukan bukti CI untuk perubahan lokal terbaru |
+| Lighthouse CSR Fast 3G | `lighthouse-csr-fast3g.json`, laporan Markdown | Data lama; jalankan ulang sebelum bukti akhir |
+| Lighthouse SSR Fast 3G | `lighthouse-ssr-fast3g.json`, laporan Markdown | Data lama; jalankan ulang sebelum bukti akhir |
+| Lighthouse halaman aplikasi | `lighthouse-app-desktop.json`, laporan Markdown | Data lama; jalankan ulang sebelum bukti akhir |
 
-## Screenshot tambahan yang perlu diambil
+## Bukti yang dapat diambil setelah verifikasi akhir
 
-1. Halaman login dan registrasi `/app`.
-2. Dashboard pengguna setelah login.
-3. Daftar film dan jadwal dari aplikasi frontend.
-4. Peta kursi: kursi tersedia, dipilih, dan telah dipesan.
-5. Booking baru berstatus `pending` sebelum pembayaran.
-6. Pembayaran simulasi berhasil, status booking `confirmed`, dan e-ticket aktif.
-7. Pembayaran simulasi gagal, status booking `cancelled`, dan kursi kembali tersedia.
-8. Dashboard admin dengan ringkasan statistik.
-9. Formulir dan hasil pengelolaan film/jadwal oleh admin.
-10. Halaman laporan ringkasan dan status pemesanan.
-11. Halaman audit log yang menampilkan endpoint per status HTTP.
-12. Halaman monitoring WebSocket dengan dua browser/klien, online count, event koneksi, dan heartbeat.
-13. Swagger: contoh endpoint terlindungi tanpa token (401) dan akses role tidak sesuai (403).
-14. Hasil Pytest yang menunjukkan 60 tes backend lulus.
-15. Hasil `npm test --prefix websocket-server` yang menunjukkan satu tes integrasi lulus.
-16. Status Alembic `c91f7e3a6b20 (head)` dan tabel `payments` pada MySQL.
-17. GitHub Actions untuk commit terbaru berstatus `success`.
-18. Lighthouse aplikasi `/app` dengan Performance 96, Accessibility 100, Best Practices 100, SEO 100.
+| No. | Bukti yang harus terlihat | Halaman / sumber | Nama file yang disiapkan |
+|---:|---|---|---|
+| 1 | Halaman login dan registrasi | `/app` | `P1_01_Login_Register.png` |
+| 2 | Dashboard pengguna setelah login | Menu Ringkasan | `P1_02_Dashboard_User.png` |
+| 3 | Daftar film dan jadwal | Menu Daftar Film dan Jadwal & Kursi | `P1_03_Film_Jadwal.png` |
+| 4 | Kursi tersedia, dipilih, dan terisi | Menu Jadwal & Kursi | `P1_04_Peta_Kursi.png` |
+| 5 | Booking pending dan batas pembayaran | Menu Pemesanan Saya | `P1_05_Booking_Pending.png` |
+| 6 | Pembayaran berhasil, booking confirmed, e-ticket | Tombol Simulasikan berhasil (QRIS) dan Tiket Saya | `P1_06_Pembayaran_Berhasil.png` |
+| 7 | Pembayaran gagal, booking cancelled, payment failed | Tombol Simulasikan gagal (QRIS) dan Pemesanan Saya | `P1_07_Pembayaran_Gagal.png` |
+| 8 | Dashboard admin | Menu Dashboard Admin | `P1_08_Dashboard_Admin.png` |
+| 9 | Pengelolaan film dan jadwal | Form dan tabel pada Dashboard Admin | `P1_09_Manajemen_Film_Jadwal.png` |
+| 10 | Laporan ringkasan dan status pemesanan | Menu Laporan | `P1_10_Laporan.png` |
+| 11 | Audit log dan pengelompokan status HTTP | Menu Audit Log | `P1_11_Audit_Log.png` |
+| 12 | Dua klien, online count, event, heartbeat | Menu Monitoring Real-Time pada dua browser/klien | `P1_12_WebSocket.png` |
+| 13 | Contoh 401 tanpa token dan 403 role tidak sesuai | Swagger `/docs` | `P1_13_API_Security.png` |
+| 14 | Hasil Pytest 79 passed | Terminal pada folder proyek | `P1_14_Pytest.png` |
+| 15 | Hasil tes WebSocket 1 passed | Terminal pada folder proyek | `P1_15_WebSocket_Test.png` |
+| 16 | Alembic head `d4b7e91c2a60`, tabel payments dan kolom expires_at | Terminal / MySQL | `P1_16_Database_Migration.png` |
+| 17 | GitHub Actions sukses untuk commit perubahan terbaru | GitHub Actions | `P1_17_GitHub_Actions_Terbaru.png` |
+| 18 | Hasil Lighthouse terbaru halaman `/app` | Chrome Lighthouse Desktop | `P1_18_Lighthouse_App.png` |
+| 19 | Hasil Lighthouse terbaru halaman `/csr`, Fast 3G | Chrome Lighthouse | `P1_19_Lighthouse_CSR.png` |
+| 20 | Hasil Lighthouse terbaru halaman `/ssr`, Fast 3G | Chrome Lighthouse | `P1_20_Lighthouse_SSR.png` |
 
-## Aturan sebelum mengambil screenshot
+## Catatan agar bukti tidak gagal
 
-- Jangan tampilkan password, SECRET_KEY, SECRET_TOKEN, atau access token.
-- Gunakan akun dan data uji, bukan data pribadi.
-- Untuk pengujian pembayaran gagal dan kursi yang dilepas, gunakan booking uji terpisah.
-- Pastikan Node.js WebSocket server di port 8765 berjalan saat mengambil bukti monitoring.
-- Simpan gambar dengan nama berurutan pada `docs/evidence/` atau folder screenshot laporan.
+- Pembayaran berhasil dan gagal harus menggunakan dua booking uji yang berbeda.
+- Kedua skenario pembayaran sekarang tersedia langsung pada tombol di halaman **Pemesanan Saya**. Pembayaran gagal tidak memerlukan Swagger.
+- Booking pending memiliki batas waktu default 10 menit. Ambil bukti pending sebelum batas waktu habis.
+- Untuk bukti kursi kembali tersedia, periksa kembali peta kursi setelah pembayaran gagal.
+- Bukti GitHub Actions nomor 17 baru tersedia setelah perubahan lokal di-commit dan di-push. Jangan gunakan screenshot run lama sebagai bukti perubahan terbaru.
+- Data Lighthouse yang ada saat ini berasal dari pengujian sebelumnya. Jalankan ulang pada versi kode terbaru; skor aktual dapat berubah dan tidak boleh dipatok ke angka lama.
+- Jangan tampilkan password, SECRET_KEY, SECRET_TOKEN, access token, atau data pribadi pada screenshot.
+- Pastikan server backend, MySQL, dan WebSocket berjalan ketika mengambil bukti yang memerlukannya.

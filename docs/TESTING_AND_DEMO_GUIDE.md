@@ -75,11 +75,11 @@ $env:PYTHONPATH = "."
 python -m app.utils.env_check
 ```
 
-Hasil yang diharapkan pada kondisi kode saat panduan ini dibuat: **60 tes backend lulus** dan satu tes integrasi WebSocket Node.js lulus. Peringatan deprecation dari dependensi/model dapat muncul dan perlu dievaluasi terpisah dari status lulus/gagal tes.
+Hasil yang diharapkan pada kondisi kode saat panduan ini dibuat: **79 tes backend lulus** dan satu tes integrasi WebSocket Node.js lulus. Peringatan deprecation dari dependensi/model dapat muncul dan perlu dievaluasi terpisah dari status lulus/gagal tes.
 
 ## 4. Skenario Demonstrasi Manual
 
-Gunakan Swagger UI dan data database lokal. Periksa respons setiap langkah sebelum melanjutkan.
+Gunakan frontend untuk alur pemesanan dan pembayaran, serta Swagger UI untuk pemeriksaan endpoint. Gunakan data database lokal dan periksa respons setiap langkah sebelum melanjutkan.
 
 1. **Health check** — jalankan `GET /health`; respons yang diharapkan menunjukkan status `healthy`.
 2. **Registrasi pengguna** — jalankan `POST /users/register` dengan nama, email unik, dan password minimal 8 karakter.
@@ -95,16 +95,17 @@ Gunakan Swagger UI dan data database lokal. Periksa respons setiap langkah sebel
    }
    ```
    Ganti ID dengan data valid dari database lokal. Gunakan nomor kursi uji yang belum dipakai pada jadwal tersebut.
-7. **Pembayaran simulasi** — booking baru berstatus `pending`. Jalankan `POST /payments/{booking_id}/simulate` dengan token pemilik booking dan body `{"payment_method":"qris","simulate_result":"success"}`. Booking berubah menjadi `confirmed` setelah pembayaran berhasil.
-8. **Tiket** — setelah pembayaran berhasil, jalankan `GET /tickets/booking/{booking_id}` menggunakan ID pemesanan dari respons. Tiket aktif akan diterbitkan setelah pembayaran.
-9. **Pembayaran gagal** — untuk booking uji lain, gunakan `"simulate_result":"failed"`. Booking berubah menjadi `cancelled` dan kursi kembali tersedia.
-10. **Riwayat pembayaran** — jalankan `GET /payments/booking/{booking_id}` untuk melihat transaksi simulasi.
-11. **Validasi kursi** — ulangi pemesanan dengan kursi yang sama pada jadwal yang sama. Sistem seharusnya menolak kursi yang sudah dipesan. Lakukan hanya pada database pengujian.
-12. **Pemesanan bersamaan** — kirim dua request booking secara bersamaan untuk jadwal dan kursi yang sama menggunakan dua sesi/klien berbeda. Pada MySQL, satu request harus berhasil dan request lainnya ditolak. Hasil uji langsung pada database lokal telah menunjukkan perilaku tersebut; data sementara dibersihkan setelah uji.
-13. **AI evaluator** — jalankan `POST /ai-evaluation/evaluate` dengan field `answer` dan `reference`. Jelaskan bahwa implementasi saat ini menggunakan mock evaluator, bukan layanan AI eksternal.
-14. **Audit log** — jalankan `GET /audit-logs` dan periksa catatan request.
-15. **WebSocket Node.js** — pastikan Terminal 2 menjalankan `npm start` dari folder `websocket-server`. Buka halaman Monitoring Real-Time di aplikasi; koneksi menggunakan `ws://127.0.0.1:8765`. Buka dua browser/klien, periksa online count, event masuk/keluar, dan heartbeat otomatis setiap lima detik. Health server dapat diperiksa melalui `GET http://127.0.0.1:8765/health`.
-16. **CSR dan SSR** — buka kedua alamat di atas. CSR mengambil data film dari API pada browser; SSR mengirim HTML yang telah berisi data film dari server.
+7. **Pembayaran simulasi berhasil** — pada halaman `Pemesanan Saya` di frontend, pilih tombol **Simulasikan berhasil (QRIS)** pada booking berstatus `pending`. Booking berubah menjadi `confirmed` dan tiket diterbitkan.
+8. **Tiket** — buka menu `Tiket Saya` untuk melihat e-ticket aktif. Kode tiket juga tersedia melalui `GET /tickets/booking/{booking_id}`.
+9. **Pembayaran gagal** — buat booking uji lain. Pada halaman `Pemesanan Saya`, pilih **Simulasikan gagal (QRIS)** lalu setujui konfirmasi. Booking berubah menjadi `cancelled`, catatan pembayaran menjadi `failed`, dan kursi kembali tersedia. Tidak perlu Swagger untuk skenario ini.
+10. **Kedaluwarsa booking** — booking berstatus `pending` memiliki batas waktu default 10 menit. Setelah melewati batas, endpoint booking, kursi, atau pembayaran berikutnya akan mengubah status menjadi `expired` dan melepaskan kursi.
+11. **Riwayat pembayaran** — jalankan `GET /payments/booking/{booking_id}` untuk melihat transaksi simulasi.
+12. **Validasi kursi** — ulangi pemesanan dengan kursi yang sama pada jadwal yang sama. Sistem seharusnya menolak kursi yang sudah dipesan. Lakukan hanya pada database pengujian.
+13. **Pemesanan bersamaan** — kirim dua request booking secara bersamaan untuk jadwal dan kursi yang sama menggunakan dua sesi/klien berbeda. Pada MySQL, satu request harus berhasil dan request lainnya ditolak. Hasil uji langsung pada database lokal telah menunjukkan perilaku tersebut; data sementara dibersihkan setelah uji.
+14. **AI evaluator** — jalankan `POST /ai-evaluation/evaluate` dengan field `answer` dan `reference`. Jelaskan bahwa implementasi saat ini menggunakan mock evaluator, bukan layanan AI eksternal.
+15. **Audit log** — jalankan `GET /audit-logs` dan periksa catatan request.
+16. **WebSocket Node.js** — pastikan Terminal 2 menjalankan `npm start` dari folder `websocket-server`. Buka halaman Monitoring Real-Time di aplikasi; koneksi menggunakan `ws://127.0.0.1:8765`. Buka dua browser/klien, periksa online count, event masuk/keluar, dan heartbeat otomatis setiap lima detik. Health server dapat diperiksa melalui `GET http://127.0.0.1:8765/health`.
+17. **CSR dan SSR** — buka kedua alamat di atas. CSR mengambil data film dari API pada browser; SSR mengirim HTML yang telah berisi data film dari server.
 
 Catatan: endpoint pengelolaan film, jadwal, dan audit log mengikuti konfigurasi aplikasi saat ini. Jangan menganggap seluruh endpoint memerlukan token hanya karena endpoint login menghasilkan token.
 

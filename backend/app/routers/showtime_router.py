@@ -17,6 +17,8 @@ from app.schemas.showtime import (
 from app.repositories.showtime_repository import ShowtimeRepository
 from app.repositories.movie_repository import MovieRepository
 from app.services.showtime_service import ShowtimeService
+from app.services.booking_expiry_service import expire_due_bookings
+from app.utils.seat_layout import generate_seat_numbers
 
 
 router = APIRouter(
@@ -78,6 +80,8 @@ def get_showtime_seats(
     except ShowtimeNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error))
 
+    expire_due_bookings(db)
+
     booked_rows = (
         db.query(Ticket.seat_number)
         .filter(
@@ -88,21 +92,13 @@ def get_showtime_seats(
     )
     booked_seats = {row[0] for row in booked_rows}
 
-    seats = []
-    for index in range(showtime.total_seats):
-        row_number = index // 10
-        column_number = index % 10 + 1
-        row_label = chr(65 + row_number) if row_number < 26 else f"R{row_number + 1}"
-        seat_number = (
-            f"{row_label}{column_number}"
-            if row_number < 26
-            else f"{row_label}-{column_number}"
-        )
-        is_booked = seat_number in booked_seats
-        seats.append({
+    seats = [
+        {
             "seat_number": seat_number,
-            "status": "booked" if is_booked else "available"
-        })
+            "status": "booked" if seat_number in booked_seats else "available"
+        }
+        for seat_number in generate_seat_numbers(showtime.total_seats)
+    ]
 
     return {
         "showtime_id": showtime_id,
@@ -151,3 +147,5 @@ def delete_showtime(
         return {"message": "Jadwal tayang berhasil dihapus"}
     except ShowtimeNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error))
+    except InvalidMovieDataError as error:
+        raise HTTPException(status_code=409, detail=str(error))

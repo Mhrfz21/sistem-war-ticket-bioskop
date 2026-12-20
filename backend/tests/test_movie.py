@@ -193,3 +193,29 @@ def test_movie_mutation_rejects_regular_user():
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Akses khusus admin"
+
+
+def test_movie_cannot_be_deleted_while_showtimes_exist():
+    headers = admin_headers()
+    movie_response = client.post("/movies/", headers=headers, json={
+        "title": "Film Memiliki Jadwal",
+        "genre": "Drama",
+        "duration": 100,
+        "status": "active"
+    })
+    assert movie_response.status_code == 201
+    movie_id = movie_response.json()["id"]
+
+    showtime_response = client.post("/showtimes/", headers=headers, json={
+        "movie_id": movie_id,
+        "start_time": "2027-01-01T14:00:00",
+        "end_time": "2027-01-01T16:00:00",
+        "price": 50000,
+        "studio": "Studio Film",
+        "total_seats": 50
+    })
+    assert showtime_response.status_code == 201
+
+    response = client.delete(f"/movies/{movie_id}", headers=headers)
+    assert response.status_code == 409
+    assert "masih memiliki jadwal tayang" in response.json()["detail"]

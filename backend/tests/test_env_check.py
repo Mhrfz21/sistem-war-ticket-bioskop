@@ -18,3 +18,23 @@ def test_secret_token_configured_without_exposing_value(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "configured" in output
     assert "private-test-token-value" not in output
+
+
+def test_booking_expiry_minutes_must_be_positive():
+    import pytest
+    from pydantic import ValidationError
+    from app.core.config import Settings
+
+    settings = Settings(
+        DATABASE_URL="sqlite://",
+        SECRET_KEY="test-secret-key",
+        BOOKING_EXPIRY_MINUTES=5
+    )
+    assert settings.BOOKING_EXPIRY_MINUTES == 5
+
+    with pytest.raises(ValidationError):
+        Settings(
+            DATABASE_URL="sqlite://",
+            SECRET_KEY="test-secret-key",
+            BOOKING_EXPIRY_MINUTES=0
+        )

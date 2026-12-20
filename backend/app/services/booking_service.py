@@ -1,11 +1,16 @@
 
+from datetime import timedelta
 from decimal import Decimal
 
+from app.core.config import settings
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.showtime_repository import ShowtimeRepository
 from app.repositories.ticket_repository import TicketRepository
 from app.services.ticket_service import TicketService
+from app.services.booking_expiry_service import expire_due_bookings
+from app.utils.time import utc_now_naive
+from app.utils.seat_layout import generate_seat_numbers
 
 from app.core.exceptions import (
     UserNotFoundError,
@@ -36,6 +41,9 @@ class BookingService:
         showtime_id: int,
         seat_numbers: list[str]
     ):
+        db = self.booking_repository.db
+        expire_due_bookings(db)
+
         user = self.user_repository.get_by_id(user_id)
 
         if not user:
@@ -58,6 +66,13 @@ class BookingService:
                 "Jumlah kursi melebihi kapasitas studio"
             )
 
+        valid_seats = set(generate_seat_numbers(showtime.total_seats))
+        for seat in seat_numbers:
+            if seat not in valid_seats:
+                raise InvalidBookingError(
+                    f"Kursi {seat} tidak tersedia pada jadwal ini"
+                )
+
         booked_seats = self.ticket_repository.get_booked_seat_numbers(
             showtime_id
         )
@@ -77,7 +92,10 @@ class BookingService:
                 "user_id": user_id,
                 "showtime_id": showtime_id,
                 "total_price": total_price,
-                "status": "pending"
+                "status": "pending",
+                "expires_at": utc_now_naive() + timedelta(
+                    minutes=settings.BOOKING_EXPIRY_MINUTES
+                )
             }, commit=False)
 
             for seat in seat_numbers:
@@ -101,12 +119,15 @@ class BookingService:
             raise
 
     def get_bookings(self):
+        expire_due_bookings(self.booking_repository.db)
         return self.booking_repository.get_all()
 
     def get_bookings_by_user_id(self, user_id: int):
+        expire_due_bookings(self.booking_repository.db)
         return self.booking_repository.get_by_user_id(user_id)
 
     def get_booking(self, booking_id: int):
+        expire_due_bookings(self.booking_repository.db)
         booking = self.booking_repository.get_by_id(booking_id)
 
         if not booking:

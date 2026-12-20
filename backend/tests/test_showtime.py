@@ -183,3 +183,158 @@ def test_showtime_movie_not_found():
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Film tidak ditemukan"
+
+
+def test_showtime_rejects_overlapping_schedule_in_same_studio():
+    headers = admin_headers()
+    movie_response = client.post("/movies/", headers=headers, json={
+        "title": "Film Bentrok",
+        "genre": "Drama",
+        "duration": 100,
+        "status": "active"
+    })
+    movie_id = movie_response.json()["id"]
+
+    first = client.post("/showtimes/", headers=headers, json={
+        "movie_id": movie_id,
+        "start_time": "2027-01-01T14:00:00",
+        "end_time": "2027-01-01T16:00:00",
+        "price": 50000,
+        "studio": "Studio Bentrok",
+        "total_seats": 50
+    })
+    assert first.status_code == 201
+
+    overlapping = client.post("/showtimes/", headers=headers, json={
+        "movie_id": movie_id,
+        "start_time": "2027-01-01T15:30:00",
+        "end_time": "2027-01-01T17:00:00",
+        "price": 50000,
+        "studio": "Studio Bentrok",
+        "total_seats": 50
+    })
+    assert overlapping.status_code == 400
+    assert "sudah memiliki jadwal" in overlapping.json()["detail"]
+
+
+def test_showtime_update_rejects_overlap_with_another_schedule():
+    headers = admin_headers()
+    movie_response = client.post("/movies/", headers=headers, json={
+        "title": "Film Update Bentrok",
+        "genre": "Drama",
+        "duration": 100,
+        "status": "active"
+    })
+    movie_id = movie_response.json()["id"]
+
+    first = client.post("/showtimes/", headers=headers, json={
+        "movie_id": movie_id,
+        "start_time": "2027-01-01T14:00:00",
+        "end_time": "2027-01-01T16:00:00",
+        "price": 50000,
+        "studio": "Studio Update",
+        "total_seats": 50
+    })
+    second = client.post("/showtimes/", headers=headers, json={
+        "movie_id": movie_id,
+        "start_time": "2027-01-01T17:00:00",
+        "end_time": "2027-01-01T19:00:00",
+        "price": 50000,
+        "studio": "Studio Update",
+        "total_seats": 50
+    })
+    assert first.status_code == 201
+    assert second.status_code == 201
+
+    conflict = client.put(
+        f"/showtimes/{second.json()['id']}",
+        headers=headers,
+        json={"start_time": "2027-01-01T15:00:00"}
+    )
+    assert conflict.status_code == 400
+    assert "sudah memiliki jadwal" in conflict.json()["detail"]
+
+
+def test_showtime_cannot_be_deleted_when_booking_exists():
+    headers = admin_headers()
+    movie_response = client.post("/movies/", headers=headers, json={
+        "title": "Film Dengan Booking",
+        "genre": "Drama",
+        "duration": 100,
+        "status": "active"
+    })
+    showtime_response = client.post("/showtimes/", headers=headers, json={
+        "movie_id": movie_response.json()["id"],
+        "start_time": "2027-01-01T14:00:00",
+        "end_time": "2027-01-01T16:00:00",
+        "price": 50000,
+        "studio": "Studio Booking",
+        "total_seats": 50
+    })
+    assert showtime_response.status_code == 201
+
+    db = TestingSessionLocal()
+    admin = db.query(User).filter_by(email="admin-showtime@example.com").one()
+    from app.models.booking import Booking
+    db.add(Booking(
+        user_id=admin.id,
+        showtime_id=showtime_response.json()["id"],
+        total_price=50000,
+        status="pending"
+    ))
+    db.commit()
+    db.close()
+
+    response = client.delete(
+        f"/showtimes/{showtime_response.json()['id']}",
+        headers=headers
+    )
+    assert response.status_code == 409
+    assert "riwayat pemesanan" in response.json()["detail"]
+
+
+def test_showtime_capacity_cannot_change_after_booking_but_price_can():
+    headers = admin_headers()
+    movie_response = client.post("/movies/", headers=headers, json={
+        "title": "Film Proteksi Jadwal",
+        "genre": "Drama",
+        "duration": 100,
+        "status": "active"
+    })
+    showtime_response = client.post("/showtimes/", headers=headers, json={
+        "movie_id": movie_response.json()["id"],
+        "start_time": "2027-01-02T14:00:00",
+        "end_time": "2027-01-02T16:00:00",
+        "price": 50000,
+        "studio": "Studio Proteksi",
+        "total_seats": 50
+    })
+    assert showtime_response.status_code == 201
+
+    db = TestingSessionLocal()
+    admin = db.query(User).filter_by(email="admin-showtime@example.com").one()
+    from app.models.booking import Booking
+    db.add(Booking(
+        user_id=admin.id,
+        showtime_id=showtime_response.json()["id"],
+        total_price=50000,
+        status="pending"
+    ))
+    db.commit()
+    db.close()
+
+    blocked = client.put(
+        f"/showtimes/{showtime_response.json()['id']}",
+        headers=headers,
+        json={"total_seats": 60}
+    )
+    assert blocked.status_code == 400
+    assert "tidak dapat diubah" in blocked.json()["detail"]
+
+    price_update = client.put(
+        f"/showtimes/{showtime_response.json()['id']}",
+        headers=headers,
+        json={"price": 60000}
+    )
+    assert price_update.status_code == 200
+    assert price_update.json()["price"] == 60000

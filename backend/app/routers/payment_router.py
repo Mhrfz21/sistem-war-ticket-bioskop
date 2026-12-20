@@ -8,6 +8,7 @@ from app.models.booking import Booking
 from app.models.user import User
 from app.schemas.payment import PaymentSimulationCreate, PaymentResponse
 from app.services.payment_service import PaymentService
+from app.services.payment_processors import build_payment_processors
 
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
@@ -34,7 +35,7 @@ def simulate_payment(
     db: Session = Depends(get_db)
 ):
     ensure_booking_access(booking_id, current_user, db)
-    service = PaymentService(db)
+    service = PaymentService(db, build_payment_processors())
     try:
         return service.simulate_payment(
             booking_id,
@@ -57,4 +58,4 @@ def get_payment_history(
     db: Session = Depends(get_db)
 ):
     ensure_booking_access(booking_id, current_user, db)
-    return PaymentService(db).get_payment_history(booking_id)
+    return PaymentService(db, build_payment_processors()).get_payment_history(booking_id)

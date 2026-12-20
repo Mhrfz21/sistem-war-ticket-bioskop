@@ -84,3 +84,5 @@ def delete_movie(
         return {"message": "Film berhasil dihapus"}
     except MovieNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error))
+    except InvalidMovieDataError as error:
+        raise HTTPException(status_code=409, detail=str(error))

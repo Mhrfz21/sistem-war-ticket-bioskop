@@ -2,7 +2,7 @@ const http = require("node:http");
 const { WebSocketServer, WebSocket } = require("ws");
 
 const PORT = Number(process.env.WS_PORT || 8765);
-const HOST = process.env.WS_HOST || "0.0.0.0";
+const HOST = process.env.WS_HOST || "127.0.0.1";
 const HEARTBEAT_MS = 5000;
 const clients = new Set();
 

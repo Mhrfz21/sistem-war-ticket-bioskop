@@ -2,6 +2,7 @@
 from sqlalchemy.orm import Session
 
 from app.models.movie import Movie
+from app.models.showtime import Showtime
 from app.schemas.movie import MovieCreate, MovieUpdate
 
 
@@ -28,7 +29,7 @@ class MovieRepository:
         ).first()
 
     def update(self, movie: Movie, movie_data: MovieUpdate):
-        update_data = movie_data.model_dump(exclude_unset=True)
+        update_data = movie_data.model_dump(exclude_unset=True, exclude_none=True)
 
         for key, value in update_data.items():
             setattr(movie, key, value)
@@ -37,6 +38,11 @@ class MovieRepository:
         self.db.refresh(movie)
 
         return movie
+
+    def has_showtimes(self, movie_id: int) -> bool:
+        return self.db.query(Showtime.id).filter(
+            Showtime.movie_id == movie_id
+        ).first() is not None
 
     def delete(self, movie: Movie):
         self.db.delete(movie)

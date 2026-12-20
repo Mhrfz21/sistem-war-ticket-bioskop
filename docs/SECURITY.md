@@ -21,6 +21,7 @@ Dokumen ini merangkum risiko keamanan utama pada aplikasi akademik dan mitigasi 
 - `SECRET_KEY` dan konfigurasi database dibaca dari environment variable.
 - File `.env` tidak dimasukkan ke repository; gunakan `.env.example` sebagai template.
 - Token tidak ditulis ke log aplikasi dan tidak boleh terlihat pada screenshot bukti.
+- Pesan kesalahan pada structured retry log disanitasi untuk menyamarkan token, password, authorization header, dan kredensial URL.
 
 ## 3. SQL Injection dan input berbahaya
 

@@ -1,5 +1,5 @@
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import create_engine
@@ -18,6 +18,7 @@ from app.models.user import User
 from app.models.booking import Booking
 from app.models.ticket import Ticket
 from app.core.security import create_access_token, hash_password
+from app.utils.time import utc_now_naive
 
 
 TEST_DATABASE_URL = "sqlite://"
@@ -518,3 +519,124 @@ def test_failed_payment_cancels_booking_and_releases_seats():
         }
     )
     assert retry_booking.status_code == 201
+
+
+def test_expired_booking_releases_reserved_seats():
+    user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
+    created = client.post("/bookings/", headers=headers, json={
+        "user_id": user_id,
+        "showtime_id": showtime_id,
+        "seat_numbers": ["A1"]
+    })
+    assert created.status_code == 201
+    booking_id = created.json()["id"]
+    assert created.json()["expires_at"] is not None
+
+    db = TestingSessionLocal()
+    booking = db.query(Booking).filter_by(id=booking_id).one()
+    booking.expires_at = utc_now_naive() - timedelta(minutes=1)
+    db.commit()
+    db.close()
+
+    seats = client.get(f"/showtimes/{showtime_id}/seats")
+    assert seats.status_code == 200
+    seat_a1 = next(
+        seat for seat in seats.json()["seats"]
+        if seat["seat_number"] == "A1"
+    )
+    assert seat_a1["status"] == "available"
+
+    db = TestingSessionLocal()
+    expired = db.query(Booking).filter_by(id=booking_id).one()
+    remaining_tickets = db.query(Ticket).filter_by(booking_id=booking_id).count()
+    assert expired.status == "expired"
+    assert remaining_tickets == 0
+    db.close()
+
+
+def test_expired_booking_cannot_be_paid():
+    user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
+    created = client.post("/bookings/", headers=headers, json={
+        "user_id": user_id,
+        "showtime_id": showtime_id,
+        "seat_numbers": ["A2"]
+    })
+    assert created.status_code == 201
+    booking_id = created.json()["id"]
+
+    db = TestingSessionLocal()
+    booking = db.query(Booking).filter_by(id=booking_id).one()
+    booking.expires_at = utc_now_naive() - timedelta(minutes=1)
+    db.commit()
+    db.close()
+
+    payment = client.post(
+        f"/payments/{booking_id}/simulate",
+        headers=headers,
+        json={"payment_method": "qris", "simulate_result": "success"}
+    )
+    assert payment.status_code == 400
+    assert "kedaluwarsa" in payment.json()["detail"]
+
+    db = TestingSessionLocal()
+    expired = db.query(Booking).filter_by(id=booking_id).one()
+    assert expired.status == "expired"
+    assert db.query(Ticket).filter_by(booking_id=booking_id).count() == 0
+    db.close()
+
+
+@pytest.mark.parametrize("payment_method", ["qris", "bank_transfer", "e_wallet"])
+def test_all_payment_processor_strategies_work(payment_method):
+    user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
+    created = client.post("/bookings/", headers=headers, json={
+        "user_id": user_id,
+        "showtime_id": showtime_id,
+        "seat_numbers": ["A3"]
+    })
+    assert created.status_code == 201
+
+    payment = client.post(
+        f"/payments/{created.json()['id']}/simulate",
+        headers=headers,
+        json={"payment_method": payment_method, "simulate_result": "success"}
+    )
+    assert payment.status_code == 201
+    assert payment.json()["payment_method"] == payment_method
+    assert payment.json()["status"] == "paid"
+
+
+def test_unsupported_payment_method_is_rejected_by_processor_registry():
+    user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
+    booking = client.post("/bookings/", headers=headers, json={
+        "user_id": user_id,
+        "showtime_id": showtime_id,
+        "seat_numbers": ["A4"]
+    })
+    assert booking.status_code == 201
+
+    response = client.post(
+        f"/payments/{booking.json()['id']}/simulate",
+        headers=headers,
+        json={"payment_method": "unsupported_method", "simulate_result": "success"}
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Metode pembayaran tidak didukung"
+
+
+def test_booking_rejects_seat_number_outside_showtime_layout():
+    user_id, showtime_id = create_test_data()
+    response = client.post(
+        "/bookings/",
+        headers=user_headers(user_id),
+        json={
+            "user_id": user_id,
+            "showtime_id": showtime_id,
+            "seat_numbers": ["Z99"]
+        }
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Kursi Z99 tidak tersedia pada jadwal ini"

@@ -31,5 +31,6 @@ class BookingResponse(BaseModel):
     total_price: Decimal
     status: str
     booking_time: datetime
+    expires_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)

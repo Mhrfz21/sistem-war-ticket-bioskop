@@ -148,3 +148,69 @@ def test_retry_writes_structured_json_to_file():
     assert log_data["attempt"] == 1
     assert log_data["fallback"] is False
     assert "timestamp" in log_data
+
+
+def test_non_retryable_error_uses_fallback_without_retry():
+    service = RetryService(max_retries=3, base_delay=1)
+    attempts = {"count": 0}
+
+    def invalid_operation():
+        attempts["count"] += 1
+        raise ValueError("Data tidak valid")
+
+    with patch("app.services.retry_service.time.sleep") as mocked_sleep:
+        result = service.execute(
+            operation=invalid_operation,
+            service_name="validation_service",
+            fallback=lambda: "Data lokal"
+        )
+
+    assert result["status"] == "fallback"
+    assert result["result"] == "Data lokal"
+    assert result["attempts"] == 1
+    assert attempts["count"] == 1
+    mocked_sleep.assert_not_called()
+
+
+def test_timeout_error_is_retryable():
+    service = RetryService(max_retries=1, base_delay=0)
+    attempts = {"count": 0}
+
+    def timeout_then_success():
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            raise TimeoutError("Layanan timeout")
+        return "Berhasil"
+
+    with patch("app.services.retry_service.time.sleep") as mocked_sleep:
+        result = service.execute(
+            operation=timeout_then_success,
+            service_name="timeout_service"
+        )
+
+    assert result["status"] == "success"
+    assert result["attempts"] == 2
+    assert attempts["count"] == 2
+    mocked_sleep.assert_called_once_with(0)
+
+
+def test_retry_log_redacts_credentials_and_bearer_tokens(caplog):
+    service = RetryService(max_retries=0, base_delay=0)
+
+    def operation_with_secret():
+        raise RuntimeError(
+            "token=private-token Authorization: Bearer abc.def.ghi"
+        )
+
+    with caplog.at_level("INFO", logger="retry_service"):
+        result = service.execute(
+            operation=operation_with_secret,
+            service_name="secret_safe_service",
+            fallback=lambda: "fallback"
+        )
+
+    assert result["status"] == "fallback"
+    log_text = "\n".join(record.message for record in caplog.records)
+    assert "private-token" not in log_text
+    assert "abc.def.ghi" not in log_text
+    assert "[REDACTED]" in log_text

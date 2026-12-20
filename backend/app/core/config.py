@@ -1,6 +1,7 @@
 
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +17,7 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    BOOKING_EXPIRY_MINUTES: int = Field(default=10, gt=0)
 
     CORS_ORIGINS: str = "http://localhost:5173"
 

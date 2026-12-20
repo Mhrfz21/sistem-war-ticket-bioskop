@@ -42,5 +42,9 @@ class MovieService:
 
     def delete_movie(self, movie_id):
         movie = self.get_movie(movie_id)
+        if self.repository.has_showtimes(movie_id):
+            raise InvalidMovieDataError(
+                "Film tidak dapat dihapus karena masih memiliki jadwal tayang"
+            )
         self.repository.delete(movie)
         return True

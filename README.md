@@ -96,4 +96,4 @@ git diff --check
 Panduan skenario pengujian manual dan demonstrasi tersedia pada [Panduan Pengujian dan Demonstrasi](docs/TESTING_AND_DEMO_GUIDE.md).
 
 ## Status Proyek
-Implementasi backend, database, frontend, server WebSocket Node.js, dokumentasi, CSR, SSR, dan pengujian otomatis tersedia. Pengujian terakhir menghasilkan 60 tes backend lulus dan tes integrasi WebSocket Node.js lulus. Workflow CI tersedia di `.github/workflows/ci.yml`; lihat `docs/PROJECT_STATUS.md` untuk pekerjaan tersisa.
+Implementasi backend, database, frontend, server WebSocket Node.js, dokumentasi, CSR, SSR, dan pengujian otomatis tersedia. Pengujian terakhir menghasilkan 79 tes backend lulus dan tes integrasi WebSocket Node.js lulus. Workflow CI tersedia di `.github/workflows/ci.yml`; lihat `docs/PROJECT_STATUS.md` untuk pekerjaan tersisa.

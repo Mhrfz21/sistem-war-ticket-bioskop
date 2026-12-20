@@ -101,6 +101,8 @@ td { padding: 13px 12px; border-bottom: 1px solid #edf0f4; color: #455269; }
 .booking-summary span { flex: 1; color: #66748a; font-size: 12px; }
 .booking-summary strong { white-space: nowrap; }
 .small { margin-top: 14px; font-size: 11px; }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.button-danger:disabled { opacity: .5; cursor: not-allowed; }
 .ticket-codes { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .ticket-codes span { padding: 7px 9px; border: 1px dashed #d6dce6; border-radius: 7px; color: #5e6b81; font-size: 11px; }
 .ticket-card { border-left: 4px solid #e98232; }

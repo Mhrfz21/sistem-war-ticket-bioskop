@@ -34,6 +34,12 @@ namespace Interfaces {
         <<interface>>
         +get_frequency_by_status()
     }
+
+    class IPaymentProcessor {
+        <<interface>>
+        +method
+        +create_transaction_reference()
+    }
 }
 
 namespace Implementations {
@@ -54,6 +60,21 @@ namespace Implementations {
         -session_factory
         +record_log(entry)
         +get_frequency_by_status()
+    }
+
+    class QrisPaymentProcessor {
+        +method
+        +create_transaction_reference()
+    }
+
+    class BankTransferPaymentProcessor {
+        +method
+        +create_transaction_reference()
+    }
+
+    class EWalletPaymentProcessor {
+        +method
+        +create_transaction_reference()
     }
 }
 
@@ -109,6 +130,10 @@ namespace Services {
         +delete_booking(booking_id)
     }
 
+    class BookingExpiryService {
+        +expire_due_bookings(db, now)
+    }
+
     class TicketService {
         -ticket_repository
         +create_ticket(booking_id, seat_number)
@@ -119,6 +144,7 @@ namespace Services {
 
     class PaymentService {
         -db
+        -processors
         +simulate_payment(booking_id, payment_method, simulate_result)
         +get_payment_history(booking_id)
     }
@@ -247,6 +273,7 @@ namespace Models {
         +total_price
         +status
         +booking_time
+        +expires_at
     }
 
     class Ticket {
@@ -280,6 +307,9 @@ namespace Models {
 }
 
 IAIEvaluator <|.. MockAIEvaluator
+IPaymentProcessor <|.. QrisPaymentProcessor
+IPaymentProcessor <|.. BankTransferPaymentProcessor
+IPaymentProcessor <|.. EWalletPaymentProcessor
 ILogTracker <|.. MemoryLogTracker
 ILogWriter <|.. MemoryLogTracker
 ILogReader <|.. MemoryLogTracker
@@ -289,6 +319,7 @@ ILogWriter <|.. DatabaseLogTracker
 ILogReader <|.. DatabaseLogTracker
 
 AIEvaluationService --> IAIEvaluator : evaluator
+PaymentService --> IPaymentProcessor : injected strategies
 AuditLogService --> ILogTracker : tracker
 
 UserService --> UserRepository
@@ -302,6 +333,7 @@ BookingService --> UserRepository
 BookingService --> ShowtimeRepository
 BookingService --> TicketRepository
 BookingService --> TicketService
+BookingService --> BookingExpiryService : expiry check
 
 TicketService --> TicketRepository
 PaymentService --> Booking
@@ -353,7 +385,8 @@ Service bertanggung jawab menangani proses bisnis sistem.
 - `ShowtimeService`: menangani jadwal tayang serta validasi film dan waktu tayang.
 - `BookingService`: menangani pemesanan, validasi kursi, transaksi booking, dan reservasi kursi pending.
 - `TicketService`: menangani pembuatan dan pengelolaan tiket yang diaktifkan setelah pembayaran berhasil.
-- `PaymentService`: menangani simulasi pembayaran, perubahan status pemesanan, penerbitan tiket setelah pembayaran sukses, dan pembatalan serta pelepasan reservasi saat pembayaran gagal.
+- `PaymentService`: menangani simulasi pembayaran melalui strategi `IPaymentProcessor`, perubahan status pemesanan, penerbitan tiket setelah pembayaran sukses, dan pembatalan serta pelepasan reservasi saat pembayaran gagal.
+- `BookingExpiryService`: mengubah booking pending yang melewati batas waktu menjadi expired dan menghapus tiket reservasinya agar kursi dapat dipesan kembali.
 - `AIEvaluationService`: menghubungkan proses evaluasi jawaban dengan implementasi `IAIEvaluator`.
 - `AuditLogService`: mengelola pencatatan dan pembacaan audit log.
 - `RetryService`: menangani percobaan ulang operasi ketika terjadi kegagalan dan menyediakan mekanisme fallback.

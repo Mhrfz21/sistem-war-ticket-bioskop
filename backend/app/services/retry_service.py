@@ -1,6 +1,7 @@
 
 import json
 import logging
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -74,9 +75,13 @@ class RetryService:
                     service_name,
                     attempt,
                     "failed",
-                    str(error),
+                    self._safe_error_message(error),
                     False
                 )
+
+                # Hanya gangguan sementara yang boleh dicoba ulang.
+                if not isinstance(error, (ConnectionError, TimeoutError)):
+                    break
 
                 if attempt > self.max_retries:
                     break
@@ -108,7 +113,7 @@ class RetryService:
                     service_name,
                     attempt,
                     "fallback_failed",
-                    str(error),
+                    self._safe_error_message(error),
                     True
                 )
 
@@ -120,6 +125,26 @@ class RetryService:
             f"Operasi {service_name} gagal setelah "
             f"{attempt} percobaan"
         )
+
+    @staticmethod
+    def _safe_error_message(error: Exception) -> str:
+        message = f"{type(error).__name__}: {error}"
+        message = re.sub(
+            r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+",
+            "Bearer [REDACTED]",
+            message
+        )
+        message = re.sub(
+            r"(?i)\b(password|secret(?:_key|_token)?|access_token|authorization|token)\b\s*[:=]\s*([^\s,;]+)",
+            r"\1=[REDACTED]",
+            message
+        )
+        message = re.sub(
+            r"(?i)(https?://)[^/@\s:]+:[^/@\s]+@",
+            r"\1[REDACTED]@",
+            message
+        )
+        return message[:500]
 
     @staticmethod
     def _log_event(

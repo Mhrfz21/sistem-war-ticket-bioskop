@@ -24,11 +24,19 @@ J: Setiap kelas memiliki satu fokus. Contohnya `BookingService` menangani aturan
 
 **T: Bagaimana Open/Closed Principle diterapkan?**
 
-J: Evaluator AI menggunakan interface `AIEvaluator`. Implementasi mock dapat diganti dengan implementasi lain tanpa mengubah alur utama layanan yang bergantung pada interface.
+J: Pemroses pembayaran menggunakan interface `IPaymentProcessor`. QRIS, transfer bank, dan e-wallet merupakan tiga implementasi berbeda. Metode baru dapat ditambahkan tanpa mengubah alur utama `PaymentService`.
+
+**T: Bagaimana Liskov Substitution Principle dibuktikan?**
+
+J: Ketiga pemroses pembayaran memenuhi kontrak `IPaymentProcessor` dan dapat dipakai melalui pemanggil yang sama. Pengujian `test_payment_processors.py` memeriksa kontrak tersebut.
+
+**T: Bagaimana Interface Segregation Principle diterapkan?**
+
+J: Fungsi audit log dipisah menjadi `ILogWriter` untuk pencatatan dan `ILogReader` untuk pembacaan. Implementasi hanya menggunakan kontrak yang dibutuhkan.
 
 **T: Bagaimana Dependency Inversion diterapkan?**
 
-J: Service evaluasi bergantung pada abstraksi/interface evaluator, bukan langsung pada layanan AI tertentu.
+J: `PaymentService` menerima kumpulan strategi yang bertipe abstraksi `IPaymentProcessor`, bukan membuat ketergantungan pada satu metode pembayaran tertentu. `AIEvaluationService` juga bergantung pada interface evaluator.
 
 ## 3. Database dan Pemesanan
 
@@ -84,7 +92,7 @@ J: Secret disimpan di file `.env` lokal atau environment variable. File `.env` t
 
 **T: Mengapa memakai retry?**
 
-J: Operasi yang gagal sementara dapat dicoba kembali dengan jeda exponential backoff agar tidak langsung gagal pada gangguan sesaat.
+J: Hanya gangguan sementara seperti `ConnectionError` dan `TimeoutError` yang dicoba kembali dengan jeda exponential backoff. Kesalahan permanen tidak diulang; sistem langsung beralih ke fallback bila tersedia.
 
 **T: Apa itu fallback?**
 
@@ -120,7 +128,7 @@ J: Backend memiliki unit dan integration test. Pengujian Node.js menggunakan dua
 
 **T: Apa hasil pengujian lokal terakhir?**
 
-J: 60 tes backend lulus dan satu tes integrasi Node.js WebSocket lulus. Pengujian konkurensi langsung pada MySQL juga menunjukkan satu request berhasil dan request lain ditolak saat memesan kursi yang sama.
+J: 79 tes backend lulus dan satu tes integrasi Node.js WebSocket lulus. Pengujian konkurensi langsung pada MySQL juga menunjukkan satu request berhasil dan request lain ditolak saat memesan kursi yang sama.
 
 **T: Apa arti hasil Lighthouse?**
 
@@ -130,7 +138,7 @@ J: Lighthouse mengukur performa, aksesibilitas, best practices, dan SEO. Hasil d
 
 - Pembayaran masih simulasi; belum ada payment gateway eksternal.
 - CRUD master studio dan pengaturan layout kursi terpisah belum tersedia. Studio dan kapasitas kursi dikelola melalui jadwal tayang.
-- Status booking otomatis `expired` berdasarkan batas waktu belum diterapkan.
+- Booking `pending` memiliki batas pembayaran default 10 menit (`BOOKING_EXPIRY_MINUTES`). Booking kedaluwarsa dan tiket reservasi dilepas saat endpoint booking, kursi, atau pembayaran berikutnya diakses.
 - AI evaluator yang dipakai untuk demonstrasi masih mock evaluator.
 - Aplikasi belum dinyatakan siap untuk produksi; HTTPS, rate limiting login, validasi origin WebSocket, dan hardening deployment masih perlu ditambahkan.
 
@@ -142,6 +150,6 @@ J: Lighthouse mengukur performa, aksesibilitas, best practices, dan SEO. Hasil d
 4. Tunjukkan pembayaran gagal pada booking uji lain dan kursi kembali tersedia.
 5. Login sebagai admin, tunjukkan manajemen film/jadwal, laporan, dan audit log.
 6. Jalankan dua browser pada halaman monitoring real-time dan tunjukkan online count serta heartbeat.
-7. Tunjukkan Swagger, hasil 60 tes backend, tes WebSocket Node.js, dan GitHub Actions.
+7. Tunjukkan Swagger, hasil 79 tes backend, tes WebSocket Node.js, dan GitHub Actions.
 
 **Saran:** jangan menghafal seluruh jawaban. Pahami alur dan tunjukkan file yang relevan ketika dosen meminta bukti, terutama `booking_service.py`, `payment_service.py`, `auth.py`, `retry_service.py`, dan `websocket-server/server.js`.

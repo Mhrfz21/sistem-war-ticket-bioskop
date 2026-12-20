@@ -1,7 +1,6 @@
-import secrets
-
 from sqlalchemy.orm import Session
 
+from app.interfaces.payment_processor import IPaymentProcessor
 from app.models.booking import Booking
 from app.models.payment import Payment
 from app.models.ticket import Ticket
@@ -10,8 +9,13 @@ from app.utils.time import utc_now_naive
 
 
 class PaymentService:
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        processors: dict[str, IPaymentProcessor]
+    ):
         self.db = db
+        self.processors = processors
 
     def simulate_payment(
         self,
@@ -28,6 +32,21 @@ class PaymentService:
         if booking is None:
             raise BookingNotFoundError("Pemesanan tidak ditemukan")
 
+        if (
+            booking.status == "pending"
+            and booking.expires_at is not None
+            and booking.expires_at <= utc_now_naive()
+        ):
+            booking.status = "expired"
+            self.db.query(Ticket).filter(
+                Ticket.booking_id == booking.id,
+                Ticket.status == "pending"
+            ).delete(synchronize_session=False)
+            self.db.commit()
+            raise InvalidPaymentError(
+                "Pemesanan telah kedaluwarsa; kursi dikembalikan"
+            )
+
         if booking.status != "pending":
             raise InvalidPaymentError(
                 "Pembayaran hanya dapat diproses untuk pemesanan berstatus pending"
@@ -36,13 +55,17 @@ class PaymentService:
         if simulate_result not in {"success", "failed"}:
             raise InvalidPaymentError("Hasil simulasi pembayaran tidak valid")
 
+        processor = self.processors.get(payment_method)
+        if processor is None:
+            raise InvalidPaymentError("Metode pembayaran tidak didukung")
+
         payment_status = "paid" if simulate_result == "success" else "failed"
         payment = Payment(
             booking_id=booking.id,
             amount=booking.total_price,
-            payment_method=payment_method,
+            payment_method=processor.method,
             status=payment_status,
-            transaction_reference=f"SIM-{secrets.token_hex(10).upper()}",
+            transaction_reference=processor.create_transaction_reference(),
             paid_at=utc_now_naive() if payment_status == "paid" else None
         )
 

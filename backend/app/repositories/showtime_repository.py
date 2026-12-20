@@ -1,6 +1,7 @@
 
 from sqlalchemy.orm import Session
 
+from app.models.booking import Booking
 from app.models.showtime import Showtime
 from app.schemas.showtime import ShowtimeCreate, ShowtimeUpdate
 
@@ -40,8 +41,29 @@ class ShowtimeRepository:
             Showtime.movie_id == movie_id
         ).all()
 
+    def has_schedule_conflict(
+        self,
+        studio: str,
+        start_time,
+        end_time,
+        exclude_id: int | None = None
+    ) -> bool:
+        query = self.db.query(Showtime.id).filter(
+            Showtime.studio == studio,
+            Showtime.start_time < end_time,
+            Showtime.end_time > start_time
+        )
+        if exclude_id is not None:
+            query = query.filter(Showtime.id != exclude_id)
+        return query.first() is not None
+
+    def has_bookings(self, showtime_id: int) -> bool:
+        return self.db.query(Booking.id).filter(
+            Booking.showtime_id == showtime_id
+        ).first() is not None
+
     def update(self, showtime: Showtime, showtime_data: ShowtimeUpdate):
-        update_data = showtime_data.model_dump(exclude_unset=True)
+        update_data = showtime_data.model_dump(exclude_unset=True, exclude_none=True)
 
         for key, value in update_data.items():
             setattr(showtime, key, value)
