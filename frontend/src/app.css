@@ -24,15 +24,15 @@ button { cursor: pointer; }
 .page-wrap { max-width: 1440px; margin: 0 auto; padding: 32px 4vw 60px; }
 .auth-layout { min-height: calc(100vh - 136px); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, .8fr); gap: 7vw; align-items: center; }
 .auth-intro { max-width: 650px; padding: 30px 0; }
-.eyebrow { margin: 0 0 10px; color: #d2762e; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
+.eyebrow { margin: 0 0 10px; color: #9a4c18; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
 .auth-intro h1 { max-width: 620px; margin: 0 0 20px; color: #152138; font-size: clamp(34px, 4.4vw, 58px); line-height: 1.08; letter-spacing: -2px; }
-.auth-intro > p:not(.eyebrow) { max-width: 540px; color: #68758a; font-size: 17px; line-height: 1.7; }
+.auth-intro > p:not(.eyebrow) { max-width: 540px; color: #5f6b80; font-size: 17px; line-height: 1.7; }
 .feature-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
 .feature-pills span { padding: 9px 14px; border: 1px solid #dce2ec; border-radius: 30px; color: #44516a; background: #fff; font-size: 13px; }
 .auth-card, .panel { background: #fff; border: 1px solid #e2e7ef; border-radius: 17px; box-shadow: 0 10px 32px rgba(20, 35, 58, .045); }
 .auth-card { padding: 30px; max-width: 470px; width: 100%; justify-self: end; }
 .auth-tabs { display: flex; gap: 6px; padding: 4px; margin-bottom: 28px; background: #f0f3f8; border-radius: 11px; }
-.auth-tab { flex: 1; border: 0; border-radius: 8px; padding: 11px; color: #657187; background: transparent; font-weight: 650; }
+.auth-tab { flex: 1; border: 0; border-radius: 8px; padding: 11px; color: #596579; background: transparent; font-weight: 650; }
 .auth-tab.active { background: #fff; color: #19243a; box-shadow: 0 2px 8px rgba(20, 35, 58, .08); }
 .form-stack { display: grid; gap: 17px; }
 .form-stack h2 { margin: 0 0 3px; font-size: 23px; }

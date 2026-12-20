@@ -58,14 +58,9 @@ class BookingService:
                 "Jumlah kursi melebihi kapasitas studio"
             )
 
-        existing_tickets = self.ticket_repository.get_all()
-
-        booked_seats = {
-            ticket.seat_number
-            for ticket in existing_tickets
-            if ticket.booking.showtime_id == showtime_id
-            and ticket.status == "active"
-        }
+        booked_seats = self.ticket_repository.get_booked_seat_numbers(
+            showtime_id
+        )
 
         for seat in seat_numbers:
             if seat in booked_seats:

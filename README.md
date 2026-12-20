@@ -33,6 +33,7 @@ Sistem War Ticket Bioskop merupakan aplikasi berbasis web yang dirancang untuk m
 - [Panduan Pengujian dan Demonstrasi](docs/TESTING_AND_DEMO_GUIDE.md)
 - [Status Proyek](docs/PROJECT_STATUS.md)
 - [Hasil Lighthouse Fast 3G dan Bukti Screenshot](docs/evidence/LIGHTHOUSE_FAST3G.md)
+- [Hasil Lighthouse Frontend Aplikasi](docs/evidence/LIGHTHOUSE_APP_DESKTOP.md)
 
 ## Persiapan Lingkungan
 Dari direktori utama proyek, jalankan PowerShell:

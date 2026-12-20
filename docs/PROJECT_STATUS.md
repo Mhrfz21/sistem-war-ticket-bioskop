@@ -21,9 +21,10 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [x] Halaman CSR dan SSR untuk daftar film.
 - [x] Dokumentasi PRD, Use Case, Class Diagram, ERD, dan API.
 - [x] GitHub Actions menjalankan unit test.
-- [x] 53 unit test lulus pada pengujian lokal terakhir (20 Desember 2026).
+- [x] 54 unit test lulus pada pengujian lokal terakhir (20 Desember 2026).
 - [x] Endpoint smoke test lokal: root, health, OpenAPI, CSR, SSR, movies, showtimes, tickets, dan bookings merespons.
 - [x] Lighthouse Fast 3G untuk CSR dan SSR; bukti dan laporan disimpan di `docs/evidence/`.
+- [x] Lighthouse frontend `/app` desktop: Performance 96, Accessibility 100, Best Practices 100, SEO 100; laporan JSON disimpan.
 - [x] Optimasi GZip dan cache aset statis telah di-commit dan di-push.
 - [x] JWT authentication: endpoint profil `/users/me` dan verifikasi token.
 - [x] Pembatasan role admin pada perubahan film/jadwal, dashboard, laporan, dan audit log.
@@ -70,7 +71,7 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 
 - [ ] Integration test seluruh alur registrasi → login → pilih jadwal/kursi → booking → pembayaran simulasi → tiket.
 - [x] Pengujian akses admin, profil, dan pembatasan booking/tiket antar pengguna.
-- [~] CI menjalankan backend tests, compile Python, dan `node --check` frontend; linting dan build frontend belum dikonfigurasi.
+- [~] CI terakhir yang sudah di-push lulus; workflow menjalankan backend tests, compile Python, dan `node --check` frontend. Perubahan lokal terbaru perlu di-push untuk menjalankan CI ulang; linting/build frontend belum dikonfigurasi.
 - [x] Screenshot GitHub Actions tersedia (`docs/evidence/P1_57_GitHub_Actions_CI.png`); perlu screenshot ulang setelah commit lanjutan.
 - [ ] Screenshot bukti materi lain sesuai checklist demonstrasi.
 - [ ] Dokumentasi PRD, Use Case, Class Diagram, ERD, dan API diselaraskan lagi setelah fitur baru selesai.

@@ -82,7 +82,7 @@ def get_showtime_seats(
         db.query(Ticket.seat_number)
         .filter(
             Ticket.showtime_id == showtime_id,
-            Ticket.status == "active"
+            Ticket.status.in_(["active", "pending"])
         )
         .all()
     )

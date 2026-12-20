@@ -389,3 +389,38 @@ def test_showtime_seat_availability_updates_after_booking():
         "seat_number": "A1",
         "status": "booked"
     }
+
+
+def test_pending_ticket_reserves_seat():
+    user_id, showtime_id = create_test_data()
+    db = TestingSessionLocal()
+    booking = Booking(
+        user_id=user_id,
+        showtime_id=showtime_id,
+        total_price=50000,
+        status="pending"
+    )
+    db.add(booking)
+    db.flush()
+    db.add(Ticket(
+        booking_id=booking.id,
+        showtime_id=showtime_id,
+        seat_number="A1",
+        ticket_code="PENDING-SEAT-A1",
+        status="pending"
+    ))
+    db.commit()
+    db.close()
+
+    response = client.post(
+        "/bookings/",
+        headers=user_headers(user_id),
+        json={
+            "user_id": user_id,
+            "showtime_id": showtime_id,
+            "seat_numbers": ["A1"]
+        }
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Kursi A1 sudah dipesan"

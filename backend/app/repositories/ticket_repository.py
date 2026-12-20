@@ -23,6 +23,17 @@ class TicketRepository:
     def get_all(self):
         return self.db.query(Ticket).all()
 
+    def get_booked_seat_numbers(self, showtime_id: int):
+        rows = (
+            self.db.query(Ticket.seat_number)
+            .filter(
+                Ticket.showtime_id == showtime_id,
+                Ticket.status.in_(["active", "pending"])
+            )
+            .all()
+        )
+        return {row[0] for row in rows}
+
     def get_by_id(self, ticket_id: int):
         return (
             self.db.query(Ticket)

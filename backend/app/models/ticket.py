@@ -1,7 +1,7 @@
 
 from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, UniqueConstraint
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from app.utils.time import utc_now_naive
 
 from app.core.database import Base
 
@@ -22,6 +22,6 @@ class Ticket(Base):
     seat_number = Column(String(10), nullable=False)
     ticket_code = Column(String(50), unique=True, nullable=False)
     status = Column(String(20), default="active", nullable=False)
-    issued_at = Column(DateTime, default=datetime.utcnow)
+    issued_at = Column(DateTime, default=utc_now_naive)
 
     booking = relationship("Booking")
