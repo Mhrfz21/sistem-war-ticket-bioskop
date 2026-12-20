@@ -12,8 +12,10 @@ class DatabaseLogTracker(ILogTracker, ILogWriter, ILogReader):
     def __init__(self, session_factory=SessionLocal):
         self.session_factory = session_factory
 
-    def record_log(self, entry: LogEntry):
-        db = self.session_factory()
+    def record_log(self, entry: LogEntry, db=None):
+        owns_session = db is None
+        if owns_session:
+            db = self.session_factory()
 
         try:
             audit_log = AuditLog(
@@ -30,7 +32,8 @@ class DatabaseLogTracker(ILogTracker, ILogWriter, ILogReader):
             raise
 
         finally:
-            db.close()
+            if owns_session:
+                db.close()
 
     def get_frequency_by_status(self):
         db = self.session_factory()

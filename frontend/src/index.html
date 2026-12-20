@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101827">
+  <meta name="theme-color" content="#090d16">
   <meta name="description" content="Sistem pemesanan tiket bioskop untuk melihat film, memilih jadwal dan kursi, serta mengelola e-ticket.">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <title>Sistem War Ticket Bioskop</title>
@@ -11,40 +11,54 @@
   <script src="/assets/app.js" defer></script>
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+  </div>
+
   <header class="topbar">
-    <a class="brand" href="/app"><span class="brand-mark">W</span><span>War Ticket<span class="brand-muted"> Bioskop</span></span></a>
+    <a class="brand" href="/app">
+      <span class="brand-mark">W</span>
+      <span>War Ticket<span class="brand-muted"> Bioskop</span></span>
+    </a>
     <div class="topbar-right">
       <span id="connection-label" class="connection-label">API belum dicek</span>
+      <button id="theme-toggle" class="icon-button" type="button" title="Ganti tema" aria-label="Ganti tema">☀</button>
       <span id="user-label" class="user-label"></span>
-      <button id="logout-button" class="button button-quiet" hidden>Keluar</button>
+      <button id="logout-button" class="button button-quiet button-small" hidden>Keluar</button>
     </div>
   </header>
 
   <main class="page-wrap">
     <section id="auth-view" class="auth-layout">
       <div class="auth-intro">
-        <p class="eyebrow">PEMESANAN TIKET BIOSKOP</p>
-        <h1>Nonton film favorit, pesan kursi dengan lebih mudah.</h1>
-        <p>Masuk untuk melihat jadwal, memilih kursi yang tersedia, dan memantau tiket pemesanan Anda.</p>
-        <div class="feature-pills"><span>Jadwal film</span><span>Pilih kursi</span><span>Tiket digital</span></div>
+        <p class="eyebrow">PEMESANAN TIKET BIOSKOP REAL-TIME</p>
+        <h1>Nonton film favorit, <span class="text-gradient">war tiket</span> tanpa bentrok kursi.</h1>
+        <p>Ambil nomor antrian, pantau giliran aktif, pilih kursi terbaik secara real-time, dan terbitkan e-ticket instan dengan berbagai metode pembayaran.</p>
+        <div class="feature-pills">
+          <span>Antrian Fair Queue</span>
+          <span>Peta Kursi Live</span>
+          <span>QRIS &amp; Virtual Account</span>
+          <span>E-Ticket Instan</span>
+        </div>
       </div>
       <div class="auth-card">
         <div class="auth-tabs">
-          <button class="auth-tab active" data-auth-mode="login">Masuk</button>
-          <button class="auth-tab" data-auth-mode="register">Daftar</button>
+          <button class="auth-tab active" data-auth-mode="login" type="button">Masuk</button>
+          <button class="auth-tab" data-auth-mode="register" type="button">Daftar</button>
         </div>
         <form id="login-form" class="form-stack">
           <h2>Selamat datang kembali</h2>
           <label>Email<input name="email" type="email" autocomplete="email" required placeholder="nama@email.com"></label>
           <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Minimal 8 karakter"></label>
-          <button class="button button-primary" type="submit">Masuk ke akun</button>
+          <button class="button button-primary button-full" type="submit">Masuk ke akun →</button>
         </form>
         <form id="register-form" class="form-stack" hidden>
           <h2>Buat akun baru</h2>
           <label>Nama lengkap<input name="name" required minlength="2" maxlength="100" placeholder="Nama Anda"></label>
           <label>Email<input name="email" type="email" autocomplete="email" required placeholder="nama@email.com"></label>
           <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Minimal 8 karakter"></label>
-          <button class="button button-primary" type="submit">Buat akun</button>
+          <button class="button button-primary button-full" type="submit">Buat akun →</button>
         </form>
         <p id="auth-message" class="form-message" role="status"></p>
       </div>
@@ -54,17 +68,19 @@
       <aside class="sidebar">
         <p class="sidebar-label">MENU UTAMA</p>
         <nav id="app-nav" class="side-nav">
-          <button data-page="dashboard" class="nav-item active">Ringkasan</button>
-          <button data-page="movies" class="nav-item">Daftar film</button>
-          <button data-page="showtimes" class="nav-item">Jadwal & kursi</button>
-          <button data-page="bookings" class="nav-item">Pemesanan saya</button>
-          <button data-page="tickets" class="nav-item">Tiket saya</button>
-          <button data-page="realtime" class="nav-item">Monitoring real-time</button>
-          <button data-page="admin" class="nav-item admin-only" hidden>Dashboard admin</button>
-          <button data-page="reports" class="nav-item admin-only" hidden>Laporan</button>
-          <button data-page="audit" class="nav-item admin-only" hidden>Audit log</button>
+          <button data-page="dashboard" class="nav-item active" type="button"><span class="nav-icon">◫</span>Ringkasan</button>
+          <button data-page="movies" class="nav-item" type="button"><span class="nav-icon">▤</span>Daftar film</button>
+          <button data-page="showtimes" class="nav-item" type="button"><span class="nav-icon">◷</span>Jadwal &amp; kursi</button>
+          <button data-page="queues" class="nav-item" type="button"><span class="nav-icon">☰</span>Antrian saya</button>
+          <button data-page="bookings" class="nav-item" type="button"><span class="nav-icon">◪</span>Pemesanan saya</button>
+          <button data-page="tickets" class="nav-item" type="button"><span class="nav-icon">▣</span>Tiket saya</button>
+          <button data-page="evaluator" class="nav-item" type="button"><span class="nav-icon">✦</span>AI Evaluator</button>
+          <button data-page="realtime" class="nav-item" type="button"><span class="nav-icon">◉</span>Monitoring real-time</button>
+          <button data-page="admin" class="nav-item admin-only" type="button" hidden><span class="nav-icon">⚙</span>Dashboard admin</button>
+          <button data-page="reports" class="nav-item admin-only" type="button" hidden><span class="nav-icon">◰</span>Laporan</button>
+          <button data-page="audit" class="nav-item admin-only" type="button" hidden><span class="nav-icon">◈</span>Audit log</button>
         </nav>
-        <div class="sidebar-note"><span class="status-dot"></span>Terhubung ke layanan lokal</div>
+        <div class="sidebar-note"><span class="status-dot pulse"></span>Terhubung ke layanan lokal</div>
       </aside>
 
       <section class="content-area">

@@ -83,19 +83,24 @@ def get_showtime_seats(
     expire_due_bookings(db)
 
     booked_rows = (
-        db.query(Ticket.seat_number)
+        db.query(Ticket.seat_number, Ticket.status)
         .filter(
             Ticket.showtime_id == showtime_id,
             Ticket.status.in_(["active", "pending"])
         )
         .all()
     )
-    booked_seats = {row[0] for row in booked_rows}
+    seat_status_map = {row[0]: row[1] for row in booked_rows}
 
     seats = [
         {
             "seat_number": seat_number,
-            "status": "booked" if seat_number in booked_seats else "available"
+            "status": "booked" if seat_number in seat_status_map else "available",
+            "payment_status": (
+                "lunas" if seat_status_map.get(seat_number) == "active"
+                else "locked" if seat_status_map.get(seat_number) == "pending"
+                else "available"
+            )
         }
         for seat_number in generate_seat_numbers(showtime.total_seats)
     ]

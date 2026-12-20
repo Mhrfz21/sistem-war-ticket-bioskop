@@ -17,6 +17,7 @@ from app.models.showtime import Showtime
 from app.models.user import User
 from app.models.booking import Booking
 from app.models.ticket import Ticket
+from app.models.ticket_queue import TicketQueue  # noqa: F401
 from app.core.security import create_access_token, hash_password
 from app.utils.time import utc_now_naive
 
@@ -61,6 +62,12 @@ def teardown_module():
 def user_headers(user_id: int):
     token = create_access_token({"sub": str(user_id)})
     return {"Authorization": f"Bearer {token}"}
+
+
+def join_queue(headers: dict, showtime_id: int):
+    res = client.post("/queues/join", headers=headers, json={"showtime_id": showtime_id})
+    assert res.status_code == 201
+    return res.json()
 
 
 def admin_headers():
@@ -128,6 +135,7 @@ def create_test_data():
 def test_booking_crud():
     user_id, showtime_id = create_test_data()
     headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
 
     # CREATE BOOKING
     create_response = client.post("/bookings/", headers=headers, json={
@@ -270,6 +278,7 @@ def test_booking_showtime_not_found():
 def test_booking_seat_already_booked():
     user_id, showtime_id = create_test_data()
     headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
 
     # PEMESANAN PERTAMA
     first_response = client.post("/bookings/", headers=headers, json={
@@ -281,6 +290,7 @@ def test_booking_seat_already_booked():
     assert first_response.status_code == 201
 
     # PEMESANAN KEDUA MENGGUNAKAN KURSI YANG SAMA
+    join_queue(headers, showtime_id)
     second_response = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
@@ -337,6 +347,7 @@ def test_database_prevents_same_seat_for_same_showtime():
 def test_user_cannot_access_another_users_booking_or_ticket():
     owner_id, showtime_id = create_test_data()
     owner_headers = user_headers(owner_id)
+    join_queue(owner_headers, showtime_id)
 
     booking_response = client.post(
         "/bookings/",
@@ -406,9 +417,11 @@ def test_showtime_seat_availability_updates_after_booking():
     assert before.json()["available_seats"] == 100
     assert before.json()["seats"][0] == {
         "seat_number": "A1",
-        "status": "available"
+        "status": "available",
+        "payment_status": "available"
     }
 
+    join_queue(headers, showtime_id)
     booking = client.post(
         "/bookings/",
         headers=headers,
@@ -425,7 +438,8 @@ def test_showtime_seat_availability_updates_after_booking():
     assert after.json()["available_seats"] == 99
     assert after.json()["seats"][0] == {
         "seat_number": "A1",
-        "status": "booked"
+        "status": "booked",
+        "payment_status": "locked"
     }
 
 
@@ -450,9 +464,11 @@ def test_pending_ticket_reserves_seat():
     db.commit()
     db.close()
 
+    headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
     response = client.post(
         "/bookings/",
-        headers=user_headers(user_id),
+        headers=headers,
         json={
             "user_id": user_id,
             "showtime_id": showtime_id,
@@ -467,6 +483,7 @@ def test_pending_ticket_reserves_seat():
 def test_failed_payment_cancels_booking_and_releases_seats():
     user_id, showtime_id = create_test_data()
     headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
 
     booking_response = client.post(
         "/bookings/",
@@ -509,6 +526,7 @@ def test_failed_payment_cancels_booking_and_releases_seats():
     )
     assert seat_d1["status"] == "available"
 
+    join_queue(headers, showtime_id)
     retry_booking = client.post(
         "/bookings/",
         headers=headers,
@@ -524,6 +542,7 @@ def test_failed_payment_cancels_booking_and_releases_seats():
 def test_expired_booking_releases_reserved_seats():
     user_id, showtime_id = create_test_data()
     headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
     created = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
@@ -558,6 +577,7 @@ def test_expired_booking_releases_reserved_seats():
 def test_expired_booking_cannot_be_paid():
     user_id, showtime_id = create_test_data()
     headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
     created = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
@@ -587,10 +607,11 @@ def test_expired_booking_cannot_be_paid():
     db.close()
 
 
-@pytest.mark.parametrize("payment_method", ["qris", "bank_transfer", "e_wallet"])
+@pytest.mark.parametrize("payment_method", ["qris", "bank_transfer", "e_wallet", "virtual_account"])
 def test_all_payment_processor_strategies_work(payment_method):
     user_id, showtime_id = create_test_data()
     headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
     created = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
@@ -611,6 +632,7 @@ def test_all_payment_processor_strategies_work(payment_method):
 def test_unsupported_payment_method_is_rejected_by_processor_registry():
     user_id, showtime_id = create_test_data()
     headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
     booking = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
@@ -629,9 +651,11 @@ def test_unsupported_payment_method_is_rejected_by_processor_registry():
 
 def test_booking_rejects_seat_number_outside_showtime_layout():
     user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
+    join_queue(headers, showtime_id)
     response = client.post(
         "/bookings/",
-        headers=user_headers(user_id),
+        headers=headers,
         json={
             "user_id": user_id,
             "showtime_id": showtime_id,

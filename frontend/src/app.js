@@ -9,6 +9,31 @@ let currentUser = null;
 let socket = null;
 let selectedSeats = new Set();
 let toastTimeout;
+let countdownTimer = null;
+
+function applyTheme(theme) {
+  const active = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", active);
+  const toggle = $("#theme-toggle");
+  if (toggle) toggle.textContent = active === "dark" ? "☀" : "☾";
+  localStorage.setItem("war_ticket_theme", active);
+}
+
+function updateCountdowns() {
+  document.querySelectorAll("[data-expires-at]").forEach((el) => {
+    const raw = el.dataset.expiresAt;
+    const normalized = raw && !/(?:Z|[+-]\d{2}:\d{2})$/i.test(raw) ? `${raw}Z` : raw;
+    const remainingMs = new Date(normalized).getTime() - Date.now();
+    if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+      el.textContent = "Waktu habis (muat ulang untuk status terbaru)";
+      return;
+    }
+    const totalSec = Math.floor(remainingMs / 1000);
+    const min = String(Math.floor(totalSec / 60)).padStart(2, "0");
+    const sec = String(totalSec % 60).padStart(2, "0");
+    el.textContent = `Sisa waktu bayar: ${min}:${sec}`;
+  });
+}
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -119,13 +144,19 @@ async function navigate(page) {
     socket.close();
     socket = null;
   }
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
   pageContent.innerHTML = '<div class="loading-panel">Memuat data...</div>';
   try {
     if (page === "dashboard") await renderDashboard();
     else if (page === "movies") await renderMovies();
     else if (page === "showtimes") await renderShowtimes();
+    else if (page === "queues") await renderQueues();
     else if (page === "bookings") await renderBookings();
     else if (page === "tickets") await renderTickets();
+    else if (page === "evaluator") renderEvaluator();
     else if (page === "admin") await renderAdmin();
     else if (page === "reports") await renderReports();
     else if (page === "audit") await renderAudit();
@@ -169,37 +200,86 @@ async function renderMovies() {
 }
 
 async function renderShowtimes() {
-  const [showtimes, movies] = await Promise.all([api("/showtimes/"), api("/movies/")]);
+  const [showtimes, movies, myQueues] = await Promise.all([
+    api("/showtimes/"),
+    api("/movies/"),
+    api("/queues/my")
+  ]);
   const movieMap = new Map(movies.map((movie) => [movie.id, movie.title]));
-  const cards = showtimes.map((showtime) => `
+  const openQueueByShowtime = new Map(
+    myQueues
+      .filter((q) => ["waiting", "active"].includes(q.status))
+      .map((q) => [q.showtime_id, q])
+  );
+  const cards = showtimes.map((showtime) => {
+    const myQueue = openQueueByShowtime.get(showtime.id);
+    const queueInfo = myQueue
+      ? myQueue.status === "active"
+        ? `<p class="muted small">Antrian #${myQueue.queue_number} (${escapeHtml(myQueue.queue_code)}) · <strong>Giliran Aktif</strong></p>`
+        : `<p class="muted small">Antrian #${myQueue.queue_number} · Menunggu (${myQueue.ahead_count} di depan, giliran aktif #${myQueue.active_turn_number ?? "-"})</p>`
+      : `<p class="muted small">Belum memiliki nomor antrian untuk sesi ini.</p>`;
+    const actionBtn = myQueue?.status === "active"
+      ? `<button class="button button-primary" data-select-showtime="${showtime.id}">Pilih kursi</button>`
+      : myQueue?.status === "waiting"
+        ? `<button class="button button-quiet" data-select-showtime="${showtime.id}">Cek giliran</button>`
+        : `<button class="button button-primary" data-join-queue="${showtime.id}">Ambil antrian</button>`;
+    return `
     <article class="showtime-card">
       <div><p class="eyebrow">JADWAL #${showtime.id}</p><h2>${escapeHtml(movieMap.get(showtime.movie_id) || "Film")}</h2>
       <p>${escapeHtml(showtime.studio)} · ${showtime.total_seats} kursi</p>
-      <p class="muted">${dateTime(showtime.start_time)} – ${dateTime(showtime.end_time)}</p></div>
+      <p class="muted">${dateTime(showtime.start_time)} – ${dateTime(showtime.end_time)}</p>
+      ${queueInfo}</div>
       <div class="showtime-action"><strong>${money(showtime.price)}</strong>
-      <button class="button button-primary" data-select-showtime="${showtime.id}">Pilih kursi</button></div>
-    </article>`).join("");
-  pageContent.innerHTML = pageHeader("PEMESANAN", "Jadwal & kursi", "Pilih jadwal, lalu pilih kursi yang masih tersedia.") +
+      ${actionBtn}</div>
+    </article>`;
+  }).join("");
+  pageContent.innerHTML = pageHeader("PEMESANAN", "Jadwal & kursi", "Ambil nomor antrian terlebih dahulu, lalu pilih kursi saat giliran Anda aktif.") +
     (cards ? `<div class="stack">${cards}</div>` : '<div class="empty-panel">Belum ada jadwal tayang.</div>');
 }
 
 async function selectShowtime(showtimeId) {
-  const [showtime, seatData, movies] = await Promise.all([
+  const [showtime, seatData, movies, queueStatus] = await Promise.all([
     api(`/showtimes/${showtimeId}`),
     api(`/showtimes/${showtimeId}/seats`),
-    api("/movies/")
+    api("/movies/"),
+    api(`/queues/showtime/${showtimeId}/status`)
   ]);
   const movie = movies.find((item) => item.id === showtime.movie_id);
+  const myQueue = queueStatus.my_queue;
+
+  if (!myQueue || myQueue.status !== "active") {
+    const queueDetails = myQueue
+      ? `<p>Nomor antrian Anda: <strong>#${myQueue.queue_number}</strong> (${escapeHtml(myQueue.queue_code)}) · Status: <span class="status-tag">${escapeHtml(myQueue.status)}</span></p>
+         <p class="muted">Giliran aktif saat ini: <strong>#${queueStatus.current_active_number ?? "-"}</strong> · Antrian di depan Anda: <strong>${myQueue.ahead_count}</strong></p>
+         <div class="button-row">
+           <button class="button button-primary" data-select-showtime="${showtimeId}">Perbarui status giliran</button>
+           <button class="button button-danger" data-cancel-queue="${myQueue.id}" data-return-showtime="${showtimeId}">Batalkan antrian</button>
+         </div>`
+      : `<p>Anda belum memiliki nomor antrian aktif untuk sesi film ini. Ambil nomor antrian untuk masuk giliran pemesanan kursi.</p>
+         <button class="button button-primary" data-join-queue="${showtimeId}">Ambil Nomor Antrian</button>`;
+
+    pageContent.innerHTML = pageHeader("ANTRIAN SESI", escapeHtml(movie?.title || "Antrian"),
+      `${escapeHtml(showtime.studio)} · ${dateTime(showtime.start_time)} · ${money(showtime.price)} per kursi`) +
+      `<section class="panel"><h2>Status Antrian War Ticket</h2>
+       <p class="muted small">Giliran aktif: ${queueStatus.active_turn_numbers.length ? queueStatus.active_turn_numbers.map((n) => `#${n}`).join(", ") : "-"} · Menunggu: ${queueStatus.waiting_count}</p>
+       ${queueDetails}</section>
+       <button class="button button-quiet" data-go="showtimes">← Kembali ke jadwal</button>`;
+    return;
+  }
+
   selectedSeats = new Set();
-  const seatButtons = seatData.seats.map((seat) => `
-    <button type="button" class="seat ${seat.status}" data-seat="${escapeHtml(seat.seat_number)}"
-      ${seat.status === "booked" ? "disabled" : ""}>${escapeHtml(seat.seat_number)}</button>`).join("");
+  const seatButtons = seatData.seats.map((seat) => {
+    const stateLabel = seat.payment_status === "lunas" ? "Lunas" : seat.payment_status === "locked" ? "Terkunci" : "Tersedia";
+    return `<button type="button" class="seat ${seat.status} ${seat.payment_status || ""}" data-seat="${escapeHtml(seat.seat_number)}"
+      title="${escapeHtml(seat.seat_number)} (${stateLabel})"
+      ${seat.status === "booked" ? "disabled" : ""}>${escapeHtml(seat.seat_number)}</button>`;
+  }).join("");
 
   pageContent.innerHTML = pageHeader("PILIH KURSI", escapeHtml(movie?.title || "Pilih kursi"),
-    `${escapeHtml(showtime.studio)} · ${dateTime(showtime.start_time)} · ${money(showtime.price)} per kursi`) +
+    `${escapeHtml(showtime.studio)} · ${dateTime(showtime.start_time)} · ${money(showtime.price)} per kursi · Antrian Aktif #${myQueue.queue_number}`) +
     `<section class="panel seat-panel"><div class="screen-label">LAYAR BIOSKOP</div>
       <div id="seat-grid" class="seat-grid">${seatButtons}</div>
-      <div class="seat-legend"><span><i class="seat available"></i> Tersedia</span><span><i class="seat selected"></i> Dipilih</span><span><i class="seat booked"></i> Terisi</span></div>
+      <div class="seat-legend"><span><i class="seat available"></i> Tersedia</span><span><i class="seat selected"></i> Dipilih</span><span><i class="seat locked"></i> Terkunci</span><span><i class="seat lunas"></i> Lunas</span></div>
       <div class="booking-summary"><span id="seat-summary">Belum ada kursi dipilih</span>
       <strong id="seat-total">${money(0)}</strong><button id="confirm-booking" class="button button-primary" disabled>Pesan kursi</button></div>
       <p class="muted small">Ketersediaan diperiksa ulang oleh server saat pemesanan untuk mencegah kursi dipesan ganda.</p>
@@ -241,6 +321,53 @@ async function selectShowtime(showtimeId) {
   });
 }
 
+async function renderQueues() {
+  const queues = await api("/queues/my");
+  const rows = queues.map((q) => `
+    <article class="booking-card"><div class="panel-heading"><div><p class="eyebrow">${escapeHtml(q.queue_code)}</p>
+      <h2>Antrian #${q.queue_number} · Jadwal #${q.showtime_id}</h2></div>
+      <span class="status-tag ${q.status === "active" || q.status === "completed" ? "success" : ["cancelled", "expired"].includes(q.status) ? "danger" : ""}">${escapeHtml(q.status)}</span></div>
+      <p class="muted small">Giliran aktif saat ini: #${q.active_turn_number ?? "-"} · Di depan Anda: ${q.ahead_count}</p>
+      <div class="button-row">
+        ${q.status === "active" ? `<button class="button button-primary" data-select-showtime="${q.showtime_id}">Pilih kursi sekarang</button>` : ""}
+        ${["waiting", "active"].includes(q.status) ? `<button class="button button-danger" data-cancel-queue="${q.id}">Batalkan antrian</button>` : ""}
+      </div>
+    </article>`).join("");
+  pageContent.innerHTML = pageHeader("ANTRIAN", "Antrian saya", "Pantau nomor antrian dan giliran aktif Anda untuk setiap sesi jadwal.") +
+    (rows || '<div class="empty-panel">Anda belum mengambil nomor antrian. Buka menu Jadwal & kursi untuk mengambil antrian.</div>');
+}
+
+function renderEvaluator() {
+  pageContent.innerHTML = pageHeader("AI EVALUATOR", "Evaluasi otomatis", "Simulasi AI Evaluator berbasis abstraksi IAIEvaluator dan skema Pydantic GradingSummary.") +
+    `<section class="panel"><form id="evaluator-form" class="form-stack">
+      <label>Jawaban / Ulasan Pengguna<textarea name="answer" rows="3" required placeholder="Contoh: Film sangat seru, gambar jernih dan jadwal tepat waktu."></textarea></label>
+      <label>Referensi Penilaian<textarea name="reference" rows="2" required placeholder="Contoh: Film seru gambar jernih jadwal tepat waktu"></textarea></label>
+      <button class="button button-primary" type="submit">Evaluasi sekarang</button>
+    </form><div id="evaluator-result" class="notice" hidden></div></section>`;
+
+  $("#evaluator-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const resultBox = $("#evaluator-result");
+    try {
+      const data = await api("/ai-evaluation/evaluate", {
+        method: "POST",
+        body: JSON.stringify({
+          answer: form.get("answer"),
+          reference: form.get("reference")
+        })
+      });
+      resultBox.hidden = false;
+      resultBox.className = "notice";
+      resultBox.innerHTML = `<strong>Grade: ${escapeHtml(data.grade)}</strong> · Skor kemiripan: ${Number(data.similarity_score).toFixed(2)}<br>${escapeHtml(data.notes)}`;
+    } catch (error) {
+      resultBox.hidden = false;
+      resultBox.className = "notice error";
+      resultBox.textContent = error.message;
+    }
+  });
+}
+
 async function renderBookings() {
   const bookings = await api("/bookings/my");
   const rows = await Promise.all(bookings.map(async (booking) => {
@@ -251,20 +378,30 @@ async function renderBookings() {
     const paymentHistory = payments.map((payment) => `<p class="muted small">Pembayaran ${escapeHtml(payment.payment_method)}: ${escapeHtml(payment.status)} · ${escapeHtml(payment.transaction_reference)}</p>`).join("");
     const paymentAction = booking.status === "pending"
       ? `<div class="button-row">
-          <button class="button button-primary" data-pay-booking="${booking.id}" data-pay-result="success">Simulasikan berhasil (QRIS)</button>
-          <button class="button button-danger" data-pay-booking="${booking.id}" data-pay-result="failed">Simulasikan gagal (QRIS)</button>
+          <select id="pay-method-${booking.id}" class="select-inline" aria-label="Metode pembayaran">
+            <option value="qris">QRIS</option>
+            <option value="virtual_account">Virtual Account</option>
+            <option value="bank_transfer">Transfer Bank</option>
+            <option value="e_wallet">E-Wallet</option>
+          </select>
+          <button class="button button-primary" data-pay-booking="${booking.id}" data-pay-result="success">Bayar sekarang</button>
+          <button class="button button-danger" data-pay-booking="${booking.id}" data-pay-result="failed">Simulasikan gagal</button>
+          <button class="button button-quiet" data-cancel-booking="${booking.id}">Batalkan pesanan</button>
         </div>`
       : "";
     return `<article class="booking-card"><div class="panel-heading"><div><p class="eyebrow">BOOKING #${booking.id}</p>
       <h2>Jadwal #${booking.showtime_id}</h2></div><span class="status-tag ${booking.status === "confirmed" ? "success" : ["cancelled", "expired"].includes(booking.status) ? "danger" : ""}">${escapeHtml(booking.status)}</span></div>
       <p>${dateTime(booking.booking_time)} · ${money(booking.total_price)}</p>
-      ${booking.status === "pending" && booking.expires_at ? `<p class="muted small">Batas pembayaran: ${dateTime(booking.expires_at)}</p>` : ""}
+      ${booking.status === "pending" && booking.expires_at ? `<p class="countdown-badge" data-expires-at="${escapeHtml(booking.expires_at)}">Batas pembayaran: ${dateTime(booking.expires_at)}</p>` : ""}
       ${paymentHistory}${paymentAction}
       <div class="ticket-codes">${tickets.map((ticket) => `<span>${escapeHtml(ticket.seat_number)} · ${escapeHtml(ticket.ticket_code)}</span>`).join("")}</div>
       </article>`;
   }));
   pageContent.innerHTML = pageHeader("AKUN SAYA", "Pemesanan saya", "Daftar pemesanan dan kode tiket yang telah diterbitkan.") +
     (rows.length ? `<div class="stack">${rows.join("")}</div>` : '<div class="empty-panel">Anda belum memiliki pemesanan.</div>');
+  updateCountdowns();
+  if (countdownTimer) clearInterval(countdownTimer);
+  countdownTimer = setInterval(updateCountdowns, 1000);
 }
 
 async function renderTickets() {
@@ -423,6 +560,14 @@ $("#register-form").addEventListener("submit", async (event) => {
 });
 
 $("#logout-button").addEventListener("click", () => logout());
+const themeToggle = $("#theme-toggle");
+if (themeToggle) {
+  themeToggle.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+  });
+}
+applyTheme(localStorage.getItem("war_ticket_theme") || "dark");
 $("#app-nav").addEventListener("click", (event) => {
   const button = event.target.closest("[data-page]");
   if (button) navigate(button.dataset.page);
@@ -432,17 +577,52 @@ pageContent.addEventListener("click", async (event) => {
   if (go) return navigate(go.dataset.go);
   const select = event.target.closest("[data-select-showtime]");
   if (select) return selectShowtime(Number(select.dataset.selectShowtime));
+  const joinQueue = event.target.closest("[data-join-queue]");
+  if (joinQueue) {
+    const showtimeId = Number(joinQueue.dataset.joinQueue);
+    try {
+      const q = await api("/queues/join", {
+        method: "POST",
+        body: JSON.stringify({ showtime_id: showtimeId })
+      });
+      showToast(`Nomor antrian #${q.queue_number} (${q.status}) berhasil diambil.`);
+      await selectShowtime(showtimeId);
+    } catch (error) { showToast(error.message, true); }
+    return;
+  }
+  const cancelQueue = event.target.closest("[data-cancel-queue]");
+  if (cancelQueue && confirm("Batalkan nomor antrian ini?")) {
+    try {
+      await api(`/queues/${cancelQueue.dataset.cancelQueue}`, { method: "DELETE" });
+      showToast("Nomor antrian dibatalkan.");
+      const returnShowtime = cancelQueue.dataset.returnShowtime;
+      if (returnShowtime) await selectShowtime(Number(returnShowtime));
+      else await renderQueues();
+    } catch (error) { showToast(error.message, true); }
+    return;
+  }
+  const cancelBooking = event.target.closest("[data-cancel-booking]");
+  if (cancelBooking && confirm("Batalkan pesanan ini dan lepaskan kursi?")) {
+    try {
+      await api(`/bookings/${cancelBooking.dataset.cancelBooking}/cancel`, { method: "POST" });
+      showToast("Pesanan dibatalkan dan kursi dilepas kembali.");
+      await renderBookings();
+    } catch (error) { showToast(error.message, true); }
+    return;
+  }
   const payBooking = event.target.closest("[data-pay-booking]");
   if (payBooking) {
     const result = payBooking.dataset.payResult;
     const bookingId = payBooking.dataset.payBooking;
+    const methodSelect = document.querySelector(`#pay-method-${bookingId}`);
+    const paymentMethod = methodSelect ? methodSelect.value : "qris";
     if (result === "failed" && !confirm("Simulasikan pembayaran gagal? Booking akan dibatalkan dan kursi dikembalikan.")) return;
     const actionButtons = pageContent.querySelectorAll(`[data-pay-booking="${bookingId}"]`);
     actionButtons.forEach((button) => { button.disabled = true; });
     try {
       await api(`/payments/${bookingId}/simulate`, {
         method: "POST",
-        body: JSON.stringify({ payment_method: "qris", simulate_result: result })
+        body: JSON.stringify({ payment_method: paymentMethod, simulate_result: result })
       });
       if (result === "failed") {
         showToast("Pembayaran gagal. Pemesanan dibatalkan dan kursi dikembalikan.");

@@ -4,9 +4,11 @@ from decimal import Decimal
 
 from app.core.config import settings
 from app.repositories.booking_repository import BookingRepository
+from app.repositories.queue_repository import QueueRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.showtime_repository import ShowtimeRepository
 from app.repositories.ticket_repository import TicketRepository
+from app.services.queue_service import QueueService
 from app.services.ticket_service import TicketService
 from app.services.booking_expiry_service import expire_due_bookings
 from app.utils.time import utc_now_naive
@@ -16,7 +18,8 @@ from app.core.exceptions import (
     UserNotFoundError,
     ShowtimeNotFoundError,
     BookingNotFoundError,
-    InvalidBookingError
+    InvalidBookingError,
+    InvalidQueueError,
 )
 
 
@@ -27,13 +30,19 @@ class BookingService:
         user_repository: UserRepository,
         showtime_repository: ShowtimeRepository,
         ticket_repository: TicketRepository,
-        ticket_service: TicketService
+        ticket_service: TicketService,
+        queue_service: QueueService | None = None,
     ):
         self.booking_repository = booking_repository
         self.user_repository = user_repository
         self.showtime_repository = showtime_repository
         self.ticket_repository = ticket_repository
         self.ticket_service = ticket_service
+        self.queue_service = queue_service or QueueService(
+            QueueRepository(booking_repository.db),
+            showtime_repository,
+            user_repository,
+        )
 
     def create_booking(
         self,
@@ -54,6 +63,9 @@ class BookingService:
 
         if not showtime:
             raise ShowtimeNotFoundError("Jadwal tayang tidak ditemukan")
+
+        # Pastikan pengguna memiliki nomor antrian aktif untuk jadwal ini.
+        self.queue_service.consume_active_queue(user_id, showtime_id, commit=False)
 
         if not seat_numbers:
             raise InvalidBookingError("Pilih minimal satu kursi")
@@ -111,7 +123,7 @@ class BookingService:
             db.refresh(booking)
             return booking
 
-        except InvalidBookingError:
+        except (InvalidBookingError, InvalidQueueError):
             db.rollback()
             raise
         except Exception:
@@ -133,6 +145,24 @@ class BookingService:
         if not booking:
             raise BookingNotFoundError("Pemesanan tidak ditemukan")
 
+        return booking
+
+    def cancel_booking(self, booking_id: int):
+        booking = self.get_booking(booking_id)
+
+        if booking.status != "pending":
+            raise InvalidBookingError(
+                "Hanya pemesanan berstatus pending yang dapat dibatalkan"
+            )
+
+        tickets = self.ticket_repository.get_by_booking_id(booking_id)
+        for ticket in tickets:
+            if ticket.status == "pending":
+                self.ticket_repository.delete(ticket)
+
+        booking.status = "cancelled"
+        self.booking_repository.db.commit()
+        self.booking_repository.db.refresh(booking)
         return booking
 
     def delete_booking(self, booking_id: int):

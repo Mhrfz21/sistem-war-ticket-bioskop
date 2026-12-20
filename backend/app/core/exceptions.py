@@ -37,3 +37,13 @@ class InvalidBookingError(Exception):
 class InvalidPaymentError(Exception):
     """Terjadi ketika simulasi pembayaran tidak memenuhi aturan bisnis."""
     pass
+
+
+class QueueNotFoundError(Exception):
+    """Terjadi ketika data antrian tidak ditemukan."""
+    pass
+
+
+class InvalidQueueError(Exception):
+    """Terjadi ketika aturan antrian tidak terpenuhi."""
+    pass

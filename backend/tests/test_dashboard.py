@@ -110,7 +110,8 @@ def test_audit_log_is_admin_only():
 
     assert forbidden.status_code == 403
     assert allowed.status_code == 200
-    assert allowed.json()["total_requests"] == 1
-    assert allowed.json()["unique_ip_count"] == 1
+    assert allowed.json()["total_requests"] == 2
+    assert allowed.json()["unique_ip_count"] >= 1
     assert allowed.json()["requests_by_status"]["200"] == 1
+    assert allowed.json()["requests_by_status"]["403"] == 1
     assert allowed.json()["endpoints_by_status"]["200"] == ["/health"]

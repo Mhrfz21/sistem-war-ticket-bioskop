@@ -25,8 +25,8 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [x] GitHub Actions menjalankan unit test.
 - [x] 79 unit/integration test backend lulus pada pengujian lokal terakhir (20 Desember 2026); mencakup alur registrasi → login → jadwal/kursi → booking → pembayaran → tiket, validasi nomor kursi, pembayaran gagal, pelepasan kursi, expiry booking, validasi konflik jadwal, penghapusan terproteksi, strategi pembayaran, retry, konfigurasi SECRET_TOKEN, dan structured retry log.
 - [x] Endpoint smoke test lokal: root, health, OpenAPI, CSR, SSR, movies, showtimes, tickets, dan bookings merespons.
-- [x] Lighthouse Fast 3G untuk CSR dan SSR; bukti dan laporan disimpan di `docs/evidence/`.
-- [x] Lighthouse frontend `/app` desktop pernah menghasilkan Performance 96, Accessibility 100, Best Practices 100, SEO 100; laporan tersebut berasal dari pengujian sebelum perubahan frontend terbaru dan wajib dijalankan ulang untuk bukti akhir.
+- [x] Lighthouse Fast 3G terbaru untuk CSR dan SSR: Performance, Accessibility, Best Practices, dan SEO masing-masing 100; laporan tersimpan di `docs/evidence/lighthouse-csr-fast3g-after-fix.json` dan `lighthouse-ssr-fast3g-after-fix.json`.
+- [x] Lighthouse frontend `/app` Desktop terbaru menghasilkan Performance 100, Accessibility 100, Best Practices 100, dan SEO 100; laporan tersimpan di `docs/evidence/lighthouse-app-desktop-after-fix.json`.
 - [x] Optimasi GZip dan cache aset statis telah di-commit dan di-push.
 - [x] JWT authentication: endpoint profil `/users/me` dan verifikasi token.
 - [x] Pembatasan role admin pada perubahan film/jadwal, dashboard, laporan, dan audit log.
@@ -77,7 +77,7 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [x] Pengujian akses admin, profil, dan pembatasan booking/tiket antar pengguna.
 - [x] GitHub Actions Project CI untuk commit `75da70b` berhasil; workflow menjalankan backend tests, compile Python, pemeriksaan JavaScript, build check Node.js, dan uji integrasi WebSocket dua klien. Perubahan lokal terbaru sudah lolos pemeriksaan yang sama, tetapi CI GitHub untuk perubahan terbaru baru tersedia setelah commit dan push.
 - [x] Screenshot GitHub Actions tersedia (`docs/evidence/P1_57_GitHub_Actions_CI.png`); perlu screenshot ulang setelah commit lanjutan.
-- [~] Screenshot CSR, SSR, API daftar film, dan Lighthouse sudah tersedia. Screenshot login, dashboard, kursi, booking/pembayaran, admin/laporan, WebSocket dua klien, hasil tes terbaru, migration, dan CI terbaru masih perlu diambil; lihat `docs/evidence/SCREENSHOT_CHECKLIST.md`.
+- [~] Berdasarkan progres pengambilan bukti, screenshot 1–15 telah diselesaikan. Screenshot 16 migrasi MySQL, 17 GitHub Actions untuk commit terbaru, serta 18–20 Lighthouse `/app`, `/csr`, dan `/ssr` masih perlu diambil; lihat `docs/evidence/SCREENSHOT_CHECKLIST.md`.
 - [x] PRD, Use Case, Class Diagram, ERD, API Documentation, dan Security Notes diselaraskan dengan fitur terbaru.
 - [x] Panduan demo tersedia; akun uji lokal untuk role user dan admin sudah disiapkan dan diverifikasi.
 - [x] Panduan Oral Code Defense dan checklist screenshot pengumpulan sudah tersedia.

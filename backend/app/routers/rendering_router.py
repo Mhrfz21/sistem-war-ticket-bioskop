@@ -3,7 +3,7 @@ from html import escape
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -19,7 +19,11 @@ FRONTEND_SOURCE = Path(__file__).resolve().parents[3] / "frontend" / "src"
 @router.get("/app", response_class=HTMLResponse)
 def application_page():
     html_file = FRONTEND_SOURCE / "index.html"
-    return HTMLResponse(content=html_file.read_text(encoding="utf-8"))
+    return FileResponse(
+        path=html_file,
+        media_type="text/html",
+        headers={"Cache-Control": "no-cache"}
+    )
 
 
 def get_service(db: Session = Depends(get_db)):
@@ -60,6 +64,8 @@ def page_template(content, script=""):
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="description" content="Informasi film dan jadwal tayang pada Sistem War Ticket Bioskop.">
+        <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
         <title>Sistem War Ticket Bioskop</title>
         <link rel="stylesheet" href="/assets/styles.css">
     </head>
@@ -85,7 +91,7 @@ def client_side_rendering():
         <section id="movie-list" class="movie-list"></section>
     """
 
-    script = '<script src="/assets/csr.js"></script>'
+    script = '<script src="/assets/csr.js" defer></script>'
 
     return HTMLResponse(
         content=page_template(content, script)

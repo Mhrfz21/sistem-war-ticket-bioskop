@@ -5,6 +5,7 @@ from collections import defaultdict
 from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
+from starlette.background import BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
@@ -23,6 +24,7 @@ from app.routers.websocket_router import router as websocket_router
 from app.routers.rendering_router import router as rendering_router
 from app.routers.dashboard_router import router as dashboard_router
 from app.routers.payment_router import router as payment_router
+from app.routers.queue_router import router as queue_router
 
 from app.utils.audit_log import LogEntry
 from app.services.audit_log_service import audit_service
@@ -63,6 +65,7 @@ app.include_router(websocket_router)
 app.include_router(rendering_router)
 app.include_router(dashboard_router)
 app.include_router(payment_router)
+app.include_router(queue_router)
 
 
 # Konfigurasi CORS
@@ -80,6 +83,28 @@ app.add_middleware(
 )
 
 
+def _write_audit_log(entry: LogEntry) -> None:
+    db_override = app.dependency_overrides.get(get_db)
+    if db_override is not None:
+        gen = db_override()
+        db = next(gen)
+        try:
+            audit_service.record_request(entry, db=db)
+        except Exception:
+            pass
+        finally:
+            try:
+                next(gen, None)
+            except Exception:
+                pass
+        return
+
+    try:
+        audit_service.record_request(entry)
+    except Exception:
+        pass
+
+
 # Audit Log Middleware
 @app.middleware("http")
 async def audit_log_middleware(request: Request, call_next):
@@ -93,17 +118,23 @@ async def audit_log_middleware(request: Request, call_next):
 
     try:
         response = await call_next(request)
-        status_code = response.status_code
 
     except Exception:
-        audit_service.record_request(
+        _write_audit_log(
             LogEntry(ip_address, request.url.path, 500)
         )
         raise
 
-    audit_service.record_request(
-        LogEntry(ip_address, request.url.path, status_code)
+    # Kirim respons lebih dahulu; audit tetap disimpan secara permanen
+    # setelah body respons dikirim agar penulisan database tidak menambah TTFB.
+    background_tasks = BackgroundTasks()
+    if response.background is not None:
+        background_tasks.add_task(response.background)
+    background_tasks.add_task(
+        _write_audit_log,
+        LogEntry(ip_address, request.url.path, response.status_code)
     )
+    response.background = background_tasks
 
     return response
 

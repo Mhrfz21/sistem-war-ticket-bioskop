@@ -8,7 +8,8 @@ from app.core.exceptions import (
     UserNotFoundError,
     ShowtimeNotFoundError,
     BookingNotFoundError,
-    InvalidBookingError
+    InvalidBookingError,
+    InvalidQueueError,
 )
 
 from app.repositories.booking_repository import BookingRepository
@@ -63,6 +64,8 @@ def create_booking(
         raise HTTPException(status_code=404, detail=str(error))
     except InvalidBookingError as error:
         raise HTTPException(status_code=400, detail=str(error))
+    except InvalidQueueError as error:
+        raise HTTPException(status_code=403, detail=str(error))
 
 
 @router.get("/", response_model=list[BookingResponse])
@@ -97,6 +100,23 @@ def get_booking(
         return booking
     except BookingNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error))
+
+
+@router.post("/{booking_id}/cancel", response_model=BookingResponse)
+def cancel_booking(
+    booking_id: int,
+    service: BookingService = Depends(get_booking_service),
+    current_user = Depends(get_current_user)
+):
+    try:
+        booking = service.get_booking(booking_id)
+        if current_user.role != "admin" and booking.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Tidak boleh membatalkan pemesanan pengguna lain")
+        return service.cancel_booking(booking_id)
+    except BookingNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except InvalidBookingError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.delete("/{booking_id}")

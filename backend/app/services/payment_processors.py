@@ -30,11 +30,21 @@ class EWalletPaymentProcessor(IPaymentProcessor):
         return f"SIM-EWALLET-{secrets.token_hex(8).upper()}"
 
 
+class VirtualAccountPaymentProcessor(IPaymentProcessor):
+    @property
+    def method(self) -> str:
+        return "virtual_account"
+
+    def create_transaction_reference(self) -> str:
+        return f"SIM-VA-{secrets.token_hex(8).upper()}"
+
+
 def build_payment_processors() -> dict[str, IPaymentProcessor]:
     """Composition root: daftarkan implementasi pembayaran yang tersedia."""
     processors: tuple[IPaymentProcessor, ...] = (
         QrisPaymentProcessor(),
         BankTransferPaymentProcessor(),
         EWalletPaymentProcessor(),
+        VirtualAccountPaymentProcessor(),
     )
     return {processor.method: processor for processor in processors}

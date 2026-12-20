@@ -3,6 +3,7 @@ from app.services.payment_processors import (
     BankTransferPaymentProcessor,
     EWalletPaymentProcessor,
     QrisPaymentProcessor,
+    VirtualAccountPaymentProcessor,
     build_payment_processors,
 )
 
@@ -16,6 +17,7 @@ def test_payment_processors_follow_same_contract():
         QrisPaymentProcessor(),
         BankTransferPaymentProcessor(),
         EWalletPaymentProcessor(),
+        VirtualAccountPaymentProcessor(),
     ]
 
     for processor in processors:
@@ -29,9 +31,10 @@ def test_payment_processor_methods_are_distinct():
     assert QrisPaymentProcessor().method == "qris"
     assert BankTransferPaymentProcessor().method == "bank_transfer"
     assert EWalletPaymentProcessor().method == "e_wallet"
+    assert VirtualAccountPaymentProcessor().method == "virtual_account"
 
 
 def test_payment_processor_registry_is_injected_from_composition_root():
     registry = build_payment_processors()
-    assert set(registry) == {"qris", "bank_transfer", "e_wallet"}
+    assert set(registry) == {"qris", "bank_transfer", "e_wallet", "virtual_account"}
     assert all(isinstance(processor, IPaymentProcessor) for processor in registry.values())

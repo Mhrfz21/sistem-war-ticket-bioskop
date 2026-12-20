@@ -1,6 +1,7 @@
 
 from datetime import timedelta
 
+from app.core.config import settings
 from app.repositories.user_repository import UserRepository
 from app.core.security import (
     hash_password,
@@ -45,7 +46,7 @@ class UserService:
 
         access_token = create_access_token(
             data={"sub": str(user.id)},
-            expires_delta=timedelta(minutes=30)
+            expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         )
 
         return {

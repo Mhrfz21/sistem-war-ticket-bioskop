@@ -139,6 +139,14 @@ def test_complete_registration_booking_payment_ticket_flow():
     assert any(seat["seat_number"] == "A1" and seat["status"] == "available"
                for seat in seats.json()["seats"])
 
+    queue_join = client.post(
+        "/queues/join",
+        headers=headers,
+        json={"showtime_id": showtime_id}
+    )
+    assert queue_join.status_code == 201
+    assert queue_join.json()["status"] == "active"
+
     booking = client.post(
         "/bookings/",
         headers=headers,

@@ -10,9 +10,9 @@ Dokumen ini hanya memuat bukti yang memang tersedia pada aplikasi atau dapat dih
 | Halaman SSR daftar film | `P1_55_SSR_Halaman_Film.png` | Tersedia |
 | API daftar film pada Swagger | `P1_56_API_Daftar_Film.png` | Tersedia |
 | GitHub Actions | `P1_57_GitHub_Actions_CI.png` | Run lama; bukan bukti CI untuk perubahan lokal terbaru |
-| Lighthouse CSR Fast 3G | `lighthouse-csr-fast3g.json`, laporan Markdown | Data lama; jalankan ulang sebelum bukti akhir |
-| Lighthouse SSR Fast 3G | `lighthouse-ssr-fast3g.json`, laporan Markdown | Data lama; jalankan ulang sebelum bukti akhir |
-| Lighthouse halaman aplikasi | `lighthouse-app-desktop.json`, laporan Markdown | Data lama; jalankan ulang sebelum bukti akhir |
+| Lighthouse CSR Fast 3G | `lighthouse-csr-fast3g-after-fix.json`, laporan Markdown | Data terbaru tersedia; screenshot ringkasan akhir masih perlu diambil |
+| Lighthouse SSR Fast 3G | `lighthouse-ssr-fast3g-after-fix.json`, laporan Markdown | Data terbaru tersedia; screenshot ringkasan akhir masih perlu diambil |
+| Lighthouse halaman aplikasi | `lighthouse-app-desktop-after-fix.json`, laporan Markdown | Data terbaru tersedia; screenshot ringkasan akhir masih perlu diambil |
 
 ## Bukti yang dapat diambil setelah verifikasi akhir
 
@@ -46,6 +46,6 @@ Dokumen ini hanya memuat bukti yang memang tersedia pada aplikasi atau dapat dih
 - Booking pending memiliki batas waktu default 10 menit. Ambil bukti pending sebelum batas waktu habis.
 - Untuk bukti kursi kembali tersedia, periksa kembali peta kursi setelah pembayaran gagal.
 - Bukti GitHub Actions nomor 17 baru tersedia setelah perubahan lokal di-commit dan di-push. Jangan gunakan screenshot run lama sebagai bukti perubahan terbaru.
-- Data Lighthouse yang ada saat ini berasal dari pengujian sebelumnya. Jalankan ulang pada versi kode terbaru; skor aktual dapat berubah dan tidak boleh dipatok ke angka lama.
+- Laporan Lighthouse terbaru sudah dijalankan ulang setelah perbaikan: `/app` Desktop serta `/csr` dan `/ssr` Fast 3G. Ambil screenshot ringkasan dari hasil terbaru, bukan dari run lama.
 - Jangan tampilkan password, SECRET_KEY, SECRET_TOKEN, access token, atau data pribadi pada screenshot.
 - Pastikan server backend, MySQL, dan WebSocket berjalan ketika mengambil bukti yang memerlukannya.
