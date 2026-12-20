@@ -72,6 +72,10 @@ app.add_middleware(
 # Audit Log Middleware
 @app.middleware("http")
 async def audit_log_middleware(request: Request, call_next):
+    # File statis frontend tidak perlu dicatat sebagai aktivitas API.
+    if request.url.path.startswith("/assets/"):
+        return await call_next(request)
+
     ip_address = request.client.host if request.client else "unknown"
 
     try:

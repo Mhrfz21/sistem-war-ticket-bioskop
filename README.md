@@ -15,5 +15,38 @@ Sistem War Ticket Bioskop merupakan aplikasi berbasis web yang dirancang untuk m
 - Database: MySQL
 - Version Control: Git dan GitHub
 
+## Fitur dan Implementasi
+- REST API untuk pengguna, film, jadwal tayang, pemesanan, dan tiket.
+- Audit log dengan penyimpanan database.
+- WebSocket untuk komunikasi real-time.
+- AI evaluator dengan mock evaluator dan layanan retry.
+- Halaman Client-Side Rendering (CSR) dan Server-Side Rendering (SSR).
+- Struktur backend modular dengan pemisahan router, service, repository, schema, model, dan interface.
+
+## Dokumentasi
+- [API Documentation](docs/API_DOCUMENTATION.md)
+- [Product Requirements Document](docs/PRD.md)
+- [Use Case](docs/USE_CASE.md)
+- [Class Diagram](docs/CLASS_DIAGRAM.md)
+- [Entity Relationship Diagram](docs/ERD.md)
+
+## Menjalankan Backend
+Dari direktori utama proyek, aktifkan virtual environment dan jalankan:
+
+```powershell
+$env:PYTHONPATH = "backend"
+python -m uvicorn app.main:app --app-dir backend --reload
+```
+
+Dokumentasi API tersedia di `http://127.0.0.1:8000/docs`.
+
+## Menjalankan Pengujian
+Dari direktori utama proyek:
+
+```powershell
+$env:PYTHONPATH = "backend"
+python -m pytest
+```
+
 ## Status Proyek
-Tahap persiapan struktur proyek dan lingkungan pengembangan.
+Implementasi backend, database, dokumentasi utama, CSR, SSR, dan pengujian otomatis telah tersedia. Pengujian terakhir menghasilkan 40 test lulus. Workflow CI tersedia di `.github/workflows/ci.yml`.
