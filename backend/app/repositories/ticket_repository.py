@@ -8,11 +8,16 @@ class TicketRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def create(self, ticket_data: dict):
+    def create(self, ticket_data: dict, commit: bool = True):
         ticket = Ticket(**ticket_data)
         self.db.add(ticket)
-        self.db.commit()
-        self.db.refresh(ticket)
+
+        if commit:
+            self.db.commit()
+            self.db.refresh(ticket)
+        else:
+            self.db.flush()
+
         return ticket
 
     def get_all(self):

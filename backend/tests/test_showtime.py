@@ -10,6 +10,8 @@ from app.core.database import Base, get_db
 # Import model agar terdaftar pada metadata SQLAlchemy
 from app.models.movie import Movie
 from app.models.showtime import Showtime
+from app.models.user import User
+from app.core.security import hash_password, create_access_token
 
 
 TEST_DATABASE_URL = "sqlite://"
@@ -38,6 +40,22 @@ def override_get_db():
 client = TestClient(app)
 
 
+def admin_headers():
+    db = TestingSessionLocal()
+    admin = User(
+        name="Admin Pengujian",
+        email="admin-showtime@example.com",
+        hashed_password=hash_password("Password123"),
+        role="admin"
+    )
+    db.add(admin)
+    db.commit()
+    db.refresh(admin)
+    token = create_access_token({"sub": str(admin.id)})
+    db.close()
+    return {"Authorization": f"Bearer {token}"}
+
+
 def setup_function():
     # Pastikan setiap pengujian menggunakan database SQLite
     app.dependency_overrides[get_db] = override_get_db
@@ -52,8 +70,10 @@ def teardown_module():
 
 
 def test_showtime_crud():
+    headers = admin_headers()
+
     # CREATE MOVIE
-    movie_response = client.post("/movies/", json={
+    movie_response = client.post("/movies/", headers=headers, json={
         "title": "Film Pengujian Showtime",
         "genre": "Action",
         "duration": 120,
@@ -66,7 +86,7 @@ def test_showtime_crud():
     movie_id = movie_response.json()["id"]
 
     # CREATE SHOWTIME
-    create_response = client.post("/showtimes/", json={
+    create_response = client.post("/showtimes/", headers=headers, json={
         "movie_id": movie_id,
         "start_time": "2027-01-01T14:00:00",
         "end_time": "2027-01-01T16:00:00",
@@ -102,6 +122,7 @@ def test_showtime_crud():
     # UPDATE
     update_response = client.put(
         f"/showtimes/{showtime_id}",
+        headers=headers,
         json={"price": 60000}
     )
 
@@ -110,7 +131,7 @@ def test_showtime_crud():
 
     # DELETE
     delete_response = client.delete(
-        f"/showtimes/{showtime_id}"
+        f"/showtimes/{showtime_id}", headers=headers
     )
 
     assert delete_response.status_code == 200
@@ -123,7 +144,8 @@ def test_showtime_crud():
 
 
 def test_showtime_invalid_time():
-    movie_response = client.post("/movies/", json={
+    headers = admin_headers()
+    movie_response = client.post("/movies/", headers=headers, json={
         "title": "Film Validasi",
         "genre": "Action",
         "duration": 120,
@@ -133,7 +155,7 @@ def test_showtime_invalid_time():
     assert movie_response.status_code == 201
     movie_id = movie_response.json()["id"]
 
-    response = client.post("/showtimes/", json={
+    response = client.post("/showtimes/", headers=headers, json={
         "movie_id": movie_id,
         "start_time": "2027-01-01T16:00:00",
         "end_time": "2027-01-01T14:00:00",
@@ -149,7 +171,8 @@ def test_showtime_invalid_time():
 
 
 def test_showtime_movie_not_found():
-    response = client.post("/showtimes/", json={
+    headers = admin_headers()
+    response = client.post("/showtimes/", headers=headers, json={
         "movie_id": 9999,
         "start_time": "2027-01-01T14:00:00",
         "end_time": "2027-01-01T16:00:00",

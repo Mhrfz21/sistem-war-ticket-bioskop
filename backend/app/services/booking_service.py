@@ -41,7 +41,8 @@ class BookingService:
         if not user:
             raise UserNotFoundError("Pengguna tidak ditemukan")
 
-        showtime = self.showtime_repository.get_by_id(showtime_id)
+        # Lock baris jadwal agar dua transaksi tidak memesan jadwal yang sama bersamaan.
+        showtime = self.showtime_repository.get_by_id_for_update(showtime_id)
 
         if not showtime:
             raise ShowtimeNotFoundError("Jadwal tayang tidak ditemukan")
@@ -74,23 +75,40 @@ class BookingService:
 
         total_price = Decimal(str(showtime.price)) * len(seat_numbers)
 
-        booking = self.booking_repository.create({
-            "user_id": user_id,
-            "showtime_id": showtime_id,
-            "total_price": total_price,
-            "status": "confirmed"
-        })
+        db = self.booking_repository.db
 
-        for seat in seat_numbers:
-            self.ticket_service.create_ticket(
-                booking.id,
-                seat
-            )
+        try:
+            booking = self.booking_repository.create({
+                "user_id": user_id,
+                "showtime_id": showtime_id,
+                "total_price": total_price,
+                "status": "confirmed"
+            }, commit=False)
 
-        return booking
+            for seat in seat_numbers:
+                self.ticket_service.create_ticket(
+                    booking.id,
+                    seat,
+                    showtime_id,
+                    commit=False
+                )
+
+            db.commit()
+            db.refresh(booking)
+            return booking
+
+        except InvalidBookingError:
+            db.rollback()
+            raise
+        except Exception:
+            db.rollback()
+            raise
 
     def get_bookings(self):
         return self.booking_repository.get_all()
+
+    def get_bookings_by_user_id(self, user_id: int):
+        return self.booking_repository.get_by_user_id(user_id)
 
     def get_booking(self, booking_id: int):
         booking = self.booking_repository.get_by_id(booking_id)

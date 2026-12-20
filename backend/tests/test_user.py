@@ -170,3 +170,68 @@ def test_register_invalid_email():
     )
 
     assert response.status_code == 422
+
+
+def test_current_user_profile():
+    register = client.post(
+        "/users/register",
+        json={
+            "name": "Profil Pengguna",
+            "email": "profile@example.com",
+            "password": "Password123"
+        }
+    )
+    assert register.status_code == 201
+
+    unauthorized = client.get("/users/me")
+    assert unauthorized.status_code == 401
+
+    login = client.post(
+        "/users/login",
+        json={
+            "email": "profile@example.com",
+            "password": "Password123"
+        }
+    )
+    token = login.json()["access_token"]
+
+    response = client.get(
+        "/users/me",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "profile@example.com"
+    assert response.json()["role"] == "user"
+    assert "hashed_password" not in response.json()
+
+def test_get_current_user_profile():
+    client.post(
+        "/users/register",
+        json={
+            "name": "Profil Pengguna",
+            "email": "profile@example.com",
+            "password": "Password123"
+        }
+    )
+    login_response = client.post(
+        "/users/login",
+        json={
+            "email": "profile@example.com",
+            "password": "Password123"
+        }
+    )
+    token = login_response.json()["access_token"]
+
+    response = client.get(
+        "/users/me",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["email"] == "profile@example.com"
+
+
+def test_get_current_user_profile_requires_token():
+    response = client.get("/users/me")
+
+    assert response.status_code == 401

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.auth import get_current_user
 from app.core.exceptions import TicketNotFoundError
 
 from app.repositories.ticket_repository import TicketRepository
@@ -20,18 +21,26 @@ def get_ticket_service(db: Session = Depends(get_db)):
 
 @router.get("/", response_model=list[TicketResponse])
 def get_tickets(
-    service: TicketService = Depends(get_ticket_service)
+    service: TicketService = Depends(get_ticket_service),
+    current_user = Depends(get_current_user)
 ):
-    return service.get_tickets()
+    tickets = service.get_tickets()
+    if current_user.role == "admin":
+        return tickets
+    return [ticket for ticket in tickets if ticket.booking.user_id == current_user.id]
 
 
 @router.get("/{ticket_id}", response_model=TicketResponse)
 def get_ticket(
     ticket_id: int,
-    service: TicketService = Depends(get_ticket_service)
+    service: TicketService = Depends(get_ticket_service),
+    current_user = Depends(get_current_user)
 ):
     try:
-        return service.get_ticket(ticket_id)
+        ticket = service.get_ticket(ticket_id)
+        if current_user.role != "admin" and ticket.booking.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Tidak boleh mengakses tiket pengguna lain")
+        return ticket
     except TicketNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error))
 
@@ -39,6 +48,11 @@ def get_ticket(
 @router.get("/booking/{booking_id}", response_model=list[TicketResponse])
 def get_tickets_by_booking(
     booking_id: int,
-    service: TicketService = Depends(get_ticket_service)
+    service: TicketService = Depends(get_ticket_service),
+    current_user = Depends(get_current_user)
 ):
-    return service.get_tickets_by_booking(booking_id)
+    tickets = service.get_tickets_by_booking(booking_id)
+    if current_user.role != "admin" and tickets:
+        if tickets[0].booking.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Tidak boleh mengakses tiket pengguna lain")
+    return tickets

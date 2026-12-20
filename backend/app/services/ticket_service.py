@@ -14,20 +14,28 @@ class TicketService:
     def __init__(self, ticket_repository: TicketRepository):
         self.ticket_repository = ticket_repository
 
-    def create_ticket(self, booking_id: int, seat_number: str):
+    def create_ticket(
+        self,
+        booking_id: int,
+        seat_number: str,
+        showtime_id: int,
+        commit: bool = True
+    ):
         ticket_data = {
             "booking_id": booking_id,
+            "showtime_id": showtime_id,
             "seat_number": seat_number,
             "ticket_code": secrets.token_hex(8).upper(),
             "status": "active"
         }
 
         try:
-            return self.ticket_repository.create(ticket_data)
-        except IntegrityError:
+            return self.ticket_repository.create(ticket_data, commit=commit)
+        except IntegrityError as error:
+            self.ticket_repository.db.rollback()
             raise InvalidBookingError(
-                "Tiket gagal dibuat karena data tidak valid atau kode duplikat"
-            )
+                f"Kursi {seat_number} baru saja dipesan pengguna lain"
+            ) from error
 
     def get_tickets(self):
         return self.ticket_repository.get_all()

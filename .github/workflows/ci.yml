@@ -1,5 +1,5 @@
 
-name: Backend CI
+name: Project CI
 
 on:
   push:
@@ -41,3 +41,14 @@ jobs:
       - name: Run backend tests
         run: |
           python -m pytest backend/tests -v
+
+      - name: Check Python syntax
+        run: python -m compileall -q backend/app
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Check frontend JavaScript syntax
+        run: node --check frontend/src/app.js

@@ -20,6 +20,7 @@ Sistem War Ticket Bioskop merupakan aplikasi berbasis web yang dirancang untuk m
 - Audit log dengan penyimpanan database.
 - WebSocket untuk komunikasi real-time.
 - AI evaluator dengan mock evaluator dan layanan retry.
+- Antarmuka frontend untuk login, registrasi, katalog film, jadwal, pemesanan, tiket, ringkasan dashboard, dan formulir admin untuk menambah film serta jadwal.
 - Halaman Client-Side Rendering (CSR) dan Server-Side Rendering (SSR).
 - Struktur backend modular dengan pemisahan router, service, repository, schema, model, dan interface.
 
@@ -30,6 +31,7 @@ Sistem War Ticket Bioskop merupakan aplikasi berbasis web yang dirancang untuk m
 - [Class Diagram](docs/CLASS_DIAGRAM.md)
 - [Entity Relationship Diagram](docs/ERD.md)
 - [Panduan Pengujian dan Demonstrasi](docs/TESTING_AND_DEMO_GUIDE.md)
+- [Status Proyek](docs/PROJECT_STATUS.md)
 - [Hasil Lighthouse Fast 3G dan Bukti Screenshot](docs/evidence/LIGHTHOUSE_FAST3G.md)
 
 ## Persiapan Lingkungan
@@ -59,7 +61,7 @@ $env:PYTHONPATH = "backend"
 python -m uvicorn app.main:app --app-dir backend --reload
 ```
 
-Dokumentasi API tersedia di `http://127.0.0.1:8000/docs`. Halaman CSR dan SSR tersedia di `/csr` dan `/ssr`.
+Aplikasi frontend tersedia di `http://127.0.0.1:8000/app`. Dokumentasi API tersedia di `http://127.0.0.1:8000/docs`. Halaman CSR dan SSR tersedia di `/csr` dan `/ssr`.
 
 ## Menjalankan Pengujian
 Dari direktori utama proyek:

@@ -37,10 +37,19 @@ $env:PYTHONPATH = "backend"
 python -m uvicorn app.main:app --app-dir backend --reload
 ```
 
+Untuk menguji fitur admin, daftarkan akun biasa melalui halaman `/app`, lalu ubah role akun tersebut di database lokal:
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'email-admin-lokal@example.com';
+```
+
+Gunakan email akun lokal yang benar. Registrasi publik tidak menyediakan pilihan role admin.
+
 Alamat yang tersedia:
 - API: `http://127.0.0.1:8000`
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - OpenAPI JSON: `http://127.0.0.1:8000/openapi.json`
+- Aplikasi frontend: `http://127.0.0.1:8000/app`
 - CSR: `http://127.0.0.1:8000/csr`
 - SSR: `http://127.0.0.1:8000/ssr`
 
@@ -65,21 +74,22 @@ Gunakan Swagger UI dan data database lokal. Periksa respons setiap langkah sebel
 3. **Login** — jalankan `POST /users/login` menggunakan akun yang baru dibuat; periksa token yang dihasilkan.
 4. **Daftar film** — jalankan `GET /movies/`; catat salah satu `movie_id` yang benar-benar tersedia.
 5. **Daftar jadwal** — jalankan `GET /showtimes/`; catat salah satu `showtime_id` yang benar-benar tersedia.
-6. **Pemesanan** — jalankan `POST /bookings/` dengan `user_id`, `showtime_id`, dan daftar kursi yang belum dipesan. Contoh bentuk body:
+6. **Pemesanan** — login terlebih dahulu, lalu gunakan token Bearer pada tombol Authorize di Swagger. Jalankan `POST /bookings/` dengan `user_id` milik akun yang login, `showtime_id`, dan daftar kursi yang belum dipesan. Contoh bentuk body:
    ```json
    {
      "user_id": 1,
      "showtime_id": 1,
-     "seat_numbers": ["Z91"]
+     "seat_numbers": ["A1"]
    }
    ```
    Ganti ID dengan data valid dari database lokal. Gunakan nomor kursi uji yang belum dipakai pada jadwal tersebut.
 7. **Tiket** — setelah pemesanan berhasil, jalankan `GET /tickets/booking/{booking_id}` menggunakan ID pemesanan dari respons.
 8. **Validasi kursi** — ulangi pemesanan dengan kursi yang sama pada jadwal yang sama. Sistem seharusnya menolak kursi yang sudah dipesan. Lakukan hanya pada database pengujian.
-9. **AI evaluator** — jalankan `POST /ai-evaluation/evaluate` dengan field `answer` dan `reference`. Jelaskan bahwa implementasi saat ini menggunakan mock evaluator, bukan layanan AI eksternal.
-10. **Audit log** — jalankan `GET /audit-logs` dan periksa catatan request.
-11. **WebSocket** — buka koneksi `ws://127.0.0.1:8000/ws` menggunakan dua klien WebSocket, lalu periksa `GET /ws/status`. Perilaku pesan mengikuti implementasi WebSocket yang tersedia.
-12. **CSR dan SSR** — buka kedua alamat di atas. CSR mengambil data film dari API pada browser; SSR mengirim HTML yang telah berisi data film dari server.
+9. **Pemesanan bersamaan** — kirim dua request booking secara bersamaan untuk jadwal dan kursi yang sama menggunakan dua sesi/klien berbeda. Pada MySQL, satu request harus berhasil dan request lainnya ditolak. Hasil uji langsung pada database lokal telah menunjukkan perilaku tersebut; data sementara dibersihkan setelah uji.
+10. **AI evaluator** — jalankan `POST /ai-evaluation/evaluate` dengan field `answer` dan `reference`. Jelaskan bahwa implementasi saat ini menggunakan mock evaluator, bukan layanan AI eksternal.
+11. **Audit log** — jalankan `GET /audit-logs` dan periksa catatan request.
+12. **WebSocket** — buka koneksi `ws://127.0.0.1:8000/ws` menggunakan dua klien WebSocket, lalu periksa `GET /ws/status`. Perilaku pesan mengikuti implementasi WebSocket yang tersedia.
+13. **CSR dan SSR** — buka kedua alamat di atas. CSR mengambil data film dari API pada browser; SSR mengirim HTML yang telah berisi data film dari server.
 
 Catatan: endpoint pengelolaan film, jadwal, dan audit log mengikuti konfigurasi aplikasi saat ini. Jangan menganggap seluruh endpoint memerlukan token hanya karena endpoint login menghasilkan token.
 
@@ -102,8 +112,8 @@ Angka desktop tersebut menggunakan konfigurasi yang berbeda dan tidak dibandingk
 ## 6. Batasan yang Perlu Dijelaskan Saat Demonstrasi
 
 - Evaluasi jawaban memakai MockAIEvaluator.
-- Belum ada integrasi payment gateway.
-- Belum ada dashboard administrasi khusus.
+- Payment gateway eksternal dan alur pembayaran simulasi belum diimplementasikan; pemesanan saat ini langsung dikonfirmasi.
+- Dashboard admin ringkasan sudah tersedia, tetapi CRUD studio dan kursi belum tersedia.
 - Halaman CSR dan SSR difokuskan pada penyajian data film.
 - Proyek merupakan implementasi akademik dan belum dinyatakan siap sebagai layanan produksi berskala besar.
 
@@ -111,6 +121,15 @@ Angka desktop tersebut menggunakan konfigurasi yang berbeda dan tidak dibandingk
 
 Simpan gambar asli dan jangan menampilkan password, SECRET_KEY, token akses, atau data pribadi.
 
+- [ ] Halaman login aplikasi `/app`.
+- [ ] Halaman dashboard pengguna setelah login.
+- [ ] Katalog film dan jadwal tayang pada aplikasi.
+- [ ] Peta kursi yang memperlihatkan kursi tersedia, dipilih, dan sudah dipesan.
+- [ ] Konfirmasi pemesanan berhasil.
+- [ ] Riwayat pemesanan dan e-ticket.
+- [ ] Dashboard admin dan ringkasan laporan.
+- [ ] Formulir tambah/edit/hapus film atau jadwal pada halaman admin.
+- [ ] Halaman audit log dan monitoring WebSocket.
 - [ ] Aplikasi berjalan dan halaman Swagger terbuka.
 - [ ] Respons `GET /health` berhasil.
 - [ ] Registrasi pengguna berhasil.

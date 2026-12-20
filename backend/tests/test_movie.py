@@ -8,6 +8,8 @@ from app.main import app
 from app.core.database import Base, get_db
 
 from app.models.movie import Movie
+from app.models.user import User
+from app.core.security import hash_password, create_access_token
 
 
 TEST_DATABASE_URL = "sqlite://"
@@ -36,6 +38,22 @@ def override_get_db():
 client = TestClient(app)
 
 
+def admin_headers():
+    db = TestingSessionLocal()
+    admin = User(
+        name="Admin Pengujian",
+        email="admin-movie@example.com",
+        hashed_password=hash_password("Password123"),
+        role="admin"
+    )
+    db.add(admin)
+    db.commit()
+    db.refresh(admin)
+    token = create_access_token({"sub": str(admin.id)})
+    db.close()
+    return {"Authorization": f"Bearer {token}"}
+
+
 def setup_function():
     # Bersihkan seluruh tabel sebelum setiap pengujian
     Base.metadata.drop_all(bind=engine)
@@ -51,8 +69,10 @@ def teardown_module():
 
 
 def test_movie_crud():
+    headers = admin_headers()
+
     # CREATE
-    create_response = client.post("/movies/", json={
+    create_response = client.post("/movies/", headers=headers, json={
         "title": "Film Pengujian",
         "genre": "Action",
         "duration": 120,
@@ -77,6 +97,7 @@ def test_movie_crud():
     # UPDATE
     update_response = client.put(
         f"/movies/{movie_id}",
+        headers=headers,
         json={"title": "Film Pengujian Updated"}
     )
 
@@ -84,10 +105,91 @@ def test_movie_crud():
     assert update_response.json()["title"] == "Film Pengujian Updated"
 
     # DELETE
-    delete_response = client.delete(f"/movies/{movie_id}")
+    delete_response = client.delete(
+        f"/movies/{movie_id}", headers=headers
+    )
     assert delete_response.status_code == 200
 
     # VERIFY DELETE
     verify_response = client.get("/movies/")
     assert verify_response.status_code == 200
     assert verify_response.json() == []
+
+
+
+def test_movie_write_requires_admin():
+    movie_data = {
+        "title": "Film Terproteksi",
+        "genre": "Drama",
+        "duration": 100,
+        "status": "active"
+    }
+
+    unauthorized = client.post("/movies/", json=movie_data)
+    assert unauthorized.status_code == 401
+
+    client.post(
+        "/users/register",
+        json={
+            "name": "Pengguna Biasa",
+            "email": "user-authz@example.com",
+            "password": "Password123"
+        }
+    )
+    login = client.post(
+        "/users/login",
+        json={
+            "email": "user-authz@example.com",
+            "password": "Password123"
+        }
+    )
+    user_headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    forbidden = client.post(
+        "/movies/",
+        headers=user_headers,
+        json=movie_data
+    )
+    assert forbidden.status_code == 403
+    assert forbidden.json()["detail"] == "Akses khusus admin"
+
+def test_movie_mutation_requires_authentication():
+    response = client.post("/movies/", json={
+        "title": "Film Tanpa Otorisasi",
+        "genre": "Drama",
+        "duration": 100,
+        "status": "active"
+    })
+
+    assert response.status_code == 401
+
+
+def test_movie_mutation_rejects_regular_user():
+    db = TestingSessionLocal()
+    user = User(
+        name="Pengguna Biasa",
+        email="user-movie@example.com",
+        hashed_password=hash_password("Password123"),
+        role="user"
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    token = create_access_token({"sub": str(user.id)})
+    db.close()
+
+    response = client.post(
+        "/movies/",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "title": "Film Bukan Admin",
+            "genre": "Drama",
+            "duration": 100,
+            "status": "active"
+        }
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Akses khusus admin"

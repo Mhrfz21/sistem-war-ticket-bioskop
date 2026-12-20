@@ -1,0 +1,91 @@
+# Status Proyek — Sistem War Ticket Bioskop
+
+Pembaruan: 20 Desember 2026  
+Acuan: `SOAL FP PEMLAN.pdf` dan `Rancangan_Final_Project_War_Ticket_Bioskop.md`.
+
+Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih harus diselesaikan. Jangan menyatakan proyek selesai hanya berdasarkan seluruh unit test lulus.
+
+## Sudah tersedia dan telah diverifikasi
+
+- [x] Backend Python dengan FastAPI.
+- [x] Database relasional MySQL, SQLAlchemy, dan migration Alembic.
+- [x] Layered architecture: router, service, repository, model, schema, interface.
+- [x] Registrasi dan login pengguna; password disimpan dalam bentuk hash.
+- [x] CRUD film dan jadwal tayang melalui REST API.
+- [x] API pemesanan dan tiket; tiket dibuat ketika pemesanan berhasil.
+- [x] Audit log dengan MemoryLogTracker dan penyimpanan database.
+- [x] Mock AI Evaluator dengan skema Pydantic.
+- [x] Retry dengan exponential backoff dan fallback; skenario unit test tersedia.
+- [x] WebSocket backend dengan jumlah klien, riwayat koneksi, timestamp, dan heartbeat 5 detik.
+- [x] Unit test WebSocket menggunakan dua klien.
+- [x] Halaman CSR dan SSR untuk daftar film.
+- [x] Dokumentasi PRD, Use Case, Class Diagram, ERD, dan API.
+- [x] GitHub Actions menjalankan unit test.
+- [x] 53 unit test lulus pada pengujian lokal terakhir (20 Desember 2026).
+- [x] Endpoint smoke test lokal: root, health, OpenAPI, CSR, SSR, movies, showtimes, tickets, dan bookings merespons.
+- [x] Lighthouse Fast 3G untuk CSR dan SSR; bukti dan laporan disimpan di `docs/evidence/`.
+- [x] Optimasi GZip dan cache aset statis telah di-commit dan di-push.
+- [x] JWT authentication: endpoint profil `/users/me` dan verifikasi token.
+- [x] Pembatasan role admin pada perubahan film/jadwal, dashboard, laporan, dan audit log.
+- [x] Pembatasan akses booking dan tiket berdasarkan pemilik akun atau admin.
+- [x] Dashboard pengguna dan ringkasan dashboard admin melalui API.
+- [x] Endpoint laporan ringkasan jumlah data dan pendapatan pemesanan terkonfirmasi.
+- [x] API ketersediaan kursi per jadwal.
+- [x] Migration `3b6e2a9c4f10` sudah diterapkan dan diverifikasi pada MySQL lokal; kolom `showtime_id`, foreign key, dan unique constraint tersedia.
+- [x] Transaksi pembuatan booking dan tiket dalam satu commit serta constraint unik `showtime_id` + `seat_number`.
+- [x] Pengujian constraint database untuk menolak kursi yang sama pada jadwal yang sama.
+- [x] Frontend `/app`: login, registrasi, dashboard pengguna, katalog film, jadwal, peta kursi, pemesanan, tiket, dashboard admin, laporan, audit log, dan monitoring WebSocket.
+- [x] Panduan instalasi, pengujian, demonstrasi, dan bukti Lighthouse Fast 3G tersimpan di repository.
+
+## Belum selesai terhadap soal dan rancangan final
+
+### Fitur aplikasi dan database
+
+- [x] Dashboard ringkasan pengguna/admin dan API laporan sudah tersedia; penyempurnaan laporan bisnis masih diperlukan.
+- [~] Role-based authorization melindungi endpoint admin yang tersedia (film, jadwal, dashboard, laporan, audit log); cakupan seluruh modul admin belum lengkap.
+- [ ] Entitas dan CRUD studio serta kursi.
+- [x] API ketersediaan kursi berdasarkan jadwal tersedia.
+- [ ] Alur booking dengan status pending, confirmed, expired, dan cancelled.
+- [ ] Simulasi pembayaran dan riwayat pembayaran.
+- [x] Kode tiket unik ditampilkan pada UI e-ticket.
+- [x] Riwayat dan detail pemesanan dibatasi pada pengguna yang sedang login atau admin.
+- [x] Transaksi pembuatan booking/tiket, row-level lock pada jadwal, dan unique constraint per jadwal-kursi telah diterapkan.
+- [x] Pengujian konkuren langsung pada MySQL: dua request memperebutkan kursi yang sama; tepat satu berhasil dan satu ditolak. Data uji dibersihkan setelah pengujian.
+
+### Frontend dan real-time
+
+- [x] Beranda dan navigasi aplikasi.
+- [x] Halaman registrasi dan login yang terhubung ke API.
+- [x] Dashboard pengguna.
+- [x] Dashboard admin dan ringkasan statistik.
+- [~] UI admin mendukung tambah/edit/hapus film serta tambah/edit harga/hapus jadwal; modul CRUD studio dan kursi belum tersedia.
+- [x] UI pemilihan kursi dan status kursi dari API ketersediaan.
+- [ ] Checkout dan simulasi pembayaran.
+- [x] E-ticket dan riwayat pemesanan.
+- [~] Halaman laporan ringkasan dan audit log tersedia; detail laporan lanjutan masih perlu ditambahkan.
+- [x] Klien WebSocket frontend menampilkan online count, event heartbeat, dan status koneksi.
+- [ ] Verifikasi kebutuhan server WebSocket Node.js sesuai instruksi materi; implementasi saat ini adalah WebSocket FastAPI.
+
+### Testing, CI, dokumentasi, dan demonstrasi
+
+- [ ] Integration test seluruh alur registrasi → login → pilih jadwal/kursi → booking → pembayaran simulasi → tiket.
+- [x] Pengujian akses admin, profil, dan pembatasan booking/tiket antar pengguna.
+- [~] CI menjalankan backend tests, compile Python, dan `node --check` frontend; linting dan build frontend belum dikonfigurasi.
+- [x] Screenshot GitHub Actions tersedia (`docs/evidence/P1_57_GitHub_Actions_CI.png`); perlu screenshot ulang setelah commit lanjutan.
+- [ ] Screenshot bukti materi lain sesuai checklist demonstrasi.
+- [ ] Dokumentasi PRD, Use Case, Class Diagram, ERD, dan API diselaraskan lagi setelah fitur baru selesai.
+- [x] Panduan demo dan instruksi pembuatan akun admin lokal tersedia; akun demo final belum disiapkan.
+- [ ] Latihan Oral Code Defense.
+- [ ] Deployment bersifat anjuran; jika tidak dilakukan, demonstrasi lokal harus siap.
+
+## Catatan rilis Git
+
+- Branch aktif: `main`.
+- Commit implementasi terbaru memuat autentikasi, otorisasi, booking aman, dashboard, frontend, dan CI check.
+- Commit ini siap di-push; hasil GitHub Actions perlu diverifikasi setelah push.
+
+- Tag `v1.0.0` tidak dipindahkan. Buat tag rilis baru hanya setelah seluruh fitur wajib benar-benar selesai.
+
+## Definisi selesai
+
+Proyek baru dapat dinyatakan selesai setelah semua item wajib di bagian "Belum selesai" ditutup, pengujian integrasi dan konkurensi lulus, dokumentasi sesuai implementasi, serta bukti demo dan CI tersedia.

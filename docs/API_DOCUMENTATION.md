@@ -232,6 +232,7 @@ Endpoint rendering digunakan untuk menyediakan halaman dengan pendekatan CSR dan
 |---|---|---|
 | GET | `/csr` | Menampilkan halaman dengan Client-Side Rendering |
 | GET | `/ssr` | Menampilkan halaman dengan Server-Side Rendering |
+| GET | `/app` | Menampilkan aplikasi frontend terintegrasi |
 
 **Client-Side Rendering (CSR)** merupakan metode rendering ketika proses pembentukan tampilan halaman dilakukan di sisi browser atau client.
 
@@ -241,7 +242,7 @@ Endpoint rendering digunakan untuk menyediakan halaman dengan pendekatan CSR dan
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/audit-logs` | Menampilkan catatan aktivitas sistem |
+| GET | `/audit-logs` | Menampilkan catatan aktivitas sistem (khusus admin) |
 
 Audit log digunakan untuk mencatat aktivitas yang terjadi pada sistem sehingga aktivitas tersebut dapat ditinjau kembali untuk kebutuhan pemantauan dan pemeriksaan.
 
@@ -312,7 +313,30 @@ Swagger UI memungkinkan pengguna untuk:
 4. Melihat struktur response.
 5. Mencoba menjalankan endpoint API secara langsung.
 
-## 7. Kesimpulan
+## 7. Profil, Dashboard, dan Laporan
+
+| Method | Endpoint | Keterangan | Akses |
+|---|---|---|---|
+| GET | `/users/me` | Melihat profil akun yang sedang login | User/Admin |
+| GET | `/dashboard/me` | Ringkasan pemesanan dan tiket milik akun sendiri | User/Admin |
+| GET | `/dashboard/admin` | Ringkasan statistik aplikasi | Admin |
+| GET | `/reports/summary` | Ringkasan laporan jumlah data dan pendapatan pemesanan terkonfirmasi | Admin |
+| GET | `/bookings/my` | Riwayat pemesanan milik akun yang sedang login | User/Admin |
+| GET | `/showtimes/{showtime_id}/seats` | Ketersediaan kursi pada jadwal tertentu | Publik |
+
+Endpoint yang memodifikasi film dan jadwal (`POST`, `PUT`, dan `DELETE` pada `/movies` dan `/showtimes`) memerlukan token Bearer milik akun dengan role `admin`. Endpoint booking dan tiket memerlukan token; pengguna biasa hanya dapat melihat/mengelola booking serta tiket miliknya, sedangkan admin dapat melihat data seluruh pengguna. Endpoint `/audit-logs`, `/dashboard/admin`, dan `/reports/summary` khusus admin.
+
+**Membuat akun admin untuk lingkungan lokal:** daftarkan akun melalui `POST /users/register`, lalu ubah role akun tersebut secara manual pada database lokal:
+
+```sql
+UPDATE users
+SET role = 'admin'
+WHERE email = 'email-admin-lokal@example.com';
+```
+
+Ganti alamat email dengan akun lokal yang telah didaftarkan. Jangan menyediakan pilihan role admin pada endpoint registrasi publik.
+
+## 8. Kesimpulan
 
 API Sistem War Ticket Bioskop menyediakan layanan backend untuk mengelola film, jadwal penayangan, pemesanan tiket, pengguna, dan informasi tiket. Selain fungsi utama tersebut, sistem juga memiliki fitur evaluasi jawaban, audit log, komunikasi WebSocket, serta rendering halaman menggunakan CSR dan SSR.
 

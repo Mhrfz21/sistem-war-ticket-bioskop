@@ -1,7 +1,9 @@
 
 from datetime import datetime
 
+import pytest
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
@@ -15,6 +17,7 @@ from app.models.showtime import Showtime
 from app.models.user import User
 from app.models.booking import Booking
 from app.models.ticket import Ticket
+from app.core.security import create_access_token, hash_password
 
 
 TEST_DATABASE_URL = "sqlite://"
@@ -52,6 +55,27 @@ def setup_function():
 
 def teardown_module():
     app.dependency_overrides.clear()
+
+
+def user_headers(user_id: int):
+    token = create_access_token({"sub": str(user_id)})
+    return {"Authorization": f"Bearer {token}"}
+
+
+def admin_headers():
+    db = TestingSessionLocal()
+    admin = User(
+        name="Admin Pengujian",
+        email="admin-booking@example.com",
+        hashed_password=hash_password("Password123"),
+        role="admin"
+    )
+    db.add(admin)
+    db.commit()
+    db.refresh(admin)
+    headers = user_headers(admin.id)
+    db.close()
+    return headers
 
 
 def create_test_data():
@@ -102,9 +126,10 @@ def create_test_data():
 
 def test_booking_crud():
     user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
 
     # CREATE BOOKING
-    create_response = client.post("/bookings/", json={
+    create_response = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
         "seat_numbers": ["A1", "A2"]
@@ -120,47 +145,50 @@ def test_booking_crud():
 
     # VERIFY AUTOMATIC TICKET CREATION
     ticket_response = client.get(
-        f"/tickets/booking/{booking_id}"
+        f"/tickets/booking/{booking_id}",
+        headers=headers
     )
 
     assert ticket_response.status_code == 200
     assert len(ticket_response.json()) == 2
 
     # READ ALL BOOKINGS
-    read_response = client.get("/bookings/")
+    read_response = client.get("/bookings/", headers=headers)
 
     assert read_response.status_code == 200
     assert len(read_response.json()) == 1
 
     # READ BOOKING DETAIL
     detail_response = client.get(
-        f"/bookings/{booking_id}"
+        f"/bookings/{booking_id}",
+        headers=headers
     )
 
     assert detail_response.status_code == 200
     assert detail_response.json()["id"] == booking_id
 
     # READ ALL TICKETS
-    all_tickets_response = client.get("/tickets/")
+    all_tickets_response = client.get("/tickets/", headers=headers)
 
     assert all_tickets_response.status_code == 200
     assert len(all_tickets_response.json()) == 2
 
     # DELETE BOOKING
     delete_response = client.delete(
-        f"/bookings/{booking_id}"
+        f"/bookings/{booking_id}",
+        headers=headers
     )
 
     assert delete_response.status_code == 200
 
     # VERIFY BOOKING DELETED
-    verify_response = client.get("/bookings/")
+    verify_response = client.get("/bookings/", headers=headers)
 
     assert verify_response.status_code == 200
     assert verify_response.json() == []
 
     # VERIFY TICKETS DELETED
-    verify_tickets = client.get("/tickets/")
+    verify_tickets = client.get("/tickets/", headers=headers)
 
     assert verify_tickets.status_code == 200
     assert verify_tickets.json() == []
@@ -168,8 +196,9 @@ def test_booking_crud():
 
 def test_booking_duplicate_seat():
     user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
 
-    response = client.post("/bookings/", json={
+    response = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
         "seat_numbers": ["A1", "A1"]
@@ -180,8 +209,9 @@ def test_booking_duplicate_seat():
 
 def test_booking_user_not_found():
     _, showtime_id = create_test_data()
+    headers = admin_headers()
 
-    response = client.post("/bookings/", json={
+    response = client.post("/bookings/", headers=headers, json={
         "user_id": 9999,
         "showtime_id": showtime_id,
         "seat_numbers": ["A1"]
@@ -193,8 +223,9 @@ def test_booking_user_not_found():
 
 def test_booking_showtime_not_found():
     user_id, _ = create_test_data()
+    headers = user_headers(user_id)
 
-    response = client.post("/bookings/", json={
+    response = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": 9999,
         "seat_numbers": ["A1"]
@@ -206,9 +237,10 @@ def test_booking_showtime_not_found():
 
 def test_booking_seat_already_booked():
     user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
 
     # PEMESANAN PERTAMA
-    first_response = client.post("/bookings/", json={
+    first_response = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
         "seat_numbers": ["A1"]
@@ -217,7 +249,7 @@ def test_booking_seat_already_booked():
     assert first_response.status_code == 201
 
     # PEMESANAN KEDUA MENGGUNAKAN KURSI YANG SAMA
-    second_response = client.post("/bookings/", json={
+    second_response = client.post("/bookings/", headers=headers, json={
         "user_id": user_id,
         "showtime_id": showtime_id,
         "seat_numbers": ["A1"]
@@ -225,3 +257,135 @@ def test_booking_seat_already_booked():
 
     assert second_response.status_code == 400
     assert second_response.json()["detail"] == "Kursi A1 sudah dipesan"
+
+def test_database_prevents_same_seat_for_same_showtime():
+    user_id, showtime_id = create_test_data()
+    db = TestingSessionLocal()
+
+    try:
+        first_booking = Booking(
+            user_id=user_id,
+            showtime_id=showtime_id,
+            total_price=50000,
+            status="confirmed"
+        )
+        second_booking = Booking(
+            user_id=user_id,
+            showtime_id=showtime_id,
+            total_price=50000,
+            status="confirmed"
+        )
+        db.add_all([first_booking, second_booking])
+        db.flush()
+
+        db.add(Ticket(
+            booking_id=first_booking.id,
+            showtime_id=showtime_id,
+            seat_number="B1",
+            ticket_code="TEST-SEAT-B1-1",
+            status="active"
+        ))
+        db.commit()
+
+        db.add(Ticket(
+            booking_id=second_booking.id,
+            showtime_id=showtime_id,
+            seat_number="B1",
+            ticket_code="TEST-SEAT-B1-2",
+            status="active"
+        ))
+
+        with pytest.raises(IntegrityError):
+            db.commit()
+
+        db.rollback()
+    finally:
+        db.close()
+
+def test_user_cannot_access_another_users_booking_or_ticket():
+    owner_id, showtime_id = create_test_data()
+    owner_headers = user_headers(owner_id)
+
+    booking_response = client.post(
+        "/bookings/",
+        headers=owner_headers,
+        json={
+            "user_id": owner_id,
+            "showtime_id": showtime_id,
+            "seat_numbers": ["C1"]
+        }
+    )
+    assert booking_response.status_code == 201
+    booking_id = booking_response.json()["id"]
+
+    db = TestingSessionLocal()
+    other_user = User(
+        name="Pengguna Lain",
+        email="pengguna-lain@example.com",
+        hashed_password="password_hash",
+        role="user"
+    )
+    db.add(other_user)
+    db.commit()
+    db.refresh(other_user)
+    other_headers = user_headers(other_user.id)
+    db.close()
+
+    tickets = client.get(
+        f"/tickets/booking/{booking_id}",
+        headers=owner_headers
+    ).json()
+    ticket_id = tickets[0]["id"]
+
+    booking_detail = client.get(
+        f"/bookings/{booking_id}",
+        headers=other_headers
+    )
+    ticket_detail = client.get(
+        f"/tickets/{ticket_id}",
+        headers=other_headers
+    )
+    ticket_list = client.get(
+        f"/tickets/booking/{booking_id}",
+        headers=other_headers
+    )
+    delete_response = client.delete(
+        f"/bookings/{booking_id}",
+        headers=other_headers
+    )
+
+    assert booking_detail.status_code == 403
+    assert ticket_detail.status_code == 403
+    assert ticket_list.status_code == 403
+    assert delete_response.status_code == 403
+
+def test_showtime_seat_availability_updates_after_booking():
+    user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
+
+    before = client.get(f"/showtimes/{showtime_id}/seats")
+    assert before.status_code == 200
+    assert before.json()["available_seats"] == 100
+    assert before.json()["seats"][0] == {
+        "seat_number": "A1",
+        "status": "available"
+    }
+
+    booking = client.post(
+        "/bookings/",
+        headers=headers,
+        json={
+            "user_id": user_id,
+            "showtime_id": showtime_id,
+            "seat_numbers": ["A1"]
+        }
+    )
+    assert booking.status_code == 201
+
+    after = client.get(f"/showtimes/{showtime_id}/seats")
+    assert after.status_code == 200
+    assert after.json()["available_seats"] == 99
+    assert after.json()["seats"][0] == {
+        "seat_number": "A1",
+        "status": "booked"
+    }

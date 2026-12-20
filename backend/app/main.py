@@ -1,13 +1,15 @@
 
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.database import SessionLocal
+from app.core.database import get_db
+from app.core.auth import require_admin
 from app.models.audit_log import AuditLog
 
 from app.routers.movie_router import router as movie_router
@@ -18,6 +20,7 @@ from app.routers.user_router import router as user_router
 from app.routers.ai_evaluation_router import router as ai_evaluation_router
 from app.routers.websocket_router import router as websocket_router
 from app.routers.rendering_router import router as rendering_router
+from app.routers.dashboard_router import router as dashboard_router
 
 from app.utils.audit_log import LogEntry
 from app.services.audit_log_service import audit_service
@@ -56,6 +59,7 @@ app.include_router(user_router)
 app.include_router(ai_evaluation_router)
 app.include_router(websocket_router)
 app.include_router(rendering_router)
+app.include_router(dashboard_router)
 
 
 # Konfigurasi CORS
@@ -120,35 +124,40 @@ def health_check():
 
 # Audit Log Endpoint
 @app.get("/audit-logs")
-def get_audit_logs():
-    db = SessionLocal()
+def get_audit_logs(
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
+):
+    total_requests = db.query(AuditLog).count()
 
-    try:
-        total_requests = db.query(AuditLog).count()
+    status_rows = (
+        db.query(AuditLog.status_code, func.count(AuditLog.id))
+        .group_by(AuditLog.status_code)
+        .all()
+    )
+    requests_by_status = {
+        status_code: total
+        for status_code, total in status_rows
+    }
 
-        requests_by_status = audit_service.get_frequency_by_status()
+    unique_ip_count = db.query(
+        func.count(func.distinct(AuditLog.ip_address))
+    ).scalar()
 
-        unique_ip_count = db.query(
-            func.count(func.distinct(AuditLog.ip_address))
-        ).scalar()
+    history = db.query(AuditLog).order_by(
+        AuditLog.id.desc()
+    ).all()
 
-        history = db.query(AuditLog).order_by(
-            AuditLog.id.desc()
-        ).all()
-
-        return {
-            "total_requests": total_requests,
-            "requests_by_status": requests_by_status,
-            "unique_ip_count": unique_ip_count,
-            "history": [
-                {
-                    "ip_address": entry.ip_address,
-                    "endpoint": entry.endpoint,
-                    "status_code": entry.status_code
-                }
-                for entry in history
-            ]
-        }
-
-    finally:
-        db.close()
+    return {
+        "total_requests": total_requests,
+        "requests_by_status": requests_by_status,
+        "unique_ip_count": unique_ip_count,
+        "history": [
+            {
+                "ip_address": entry.ip_address,
+                "endpoint": entry.endpoint,
+                "status_code": entry.status_code
+            }
+            for entry in history
+        ]
+    }

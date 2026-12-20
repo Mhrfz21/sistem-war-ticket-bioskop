@@ -1,5 +1,6 @@
 
 from html import escape
+from pathlib import Path
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
@@ -11,6 +12,14 @@ from app.services.movie_service import MovieService
 
 
 router = APIRouter(tags=["Rendering CSR dan SSR"])
+
+FRONTEND_SOURCE = Path(__file__).resolve().parents[3] / "frontend" / "src"
+
+
+@router.get("/app", response_class=HTMLResponse)
+def application_page():
+    html_file = FRONTEND_SOURCE / "index.html"
+    return HTMLResponse(content=html_file.read_text(encoding="utf-8"))
 
 
 def get_service(db: Session = Depends(get_db)):

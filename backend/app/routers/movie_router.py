@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.auth import require_admin
 from app.core.exceptions import (
     MovieNotFoundError,
     InvalidMovieDataError
@@ -30,7 +31,8 @@ def get_movie_service(db: Session = Depends(get_db)):
 )
 def create_movie(
     movie_data: MovieCreate,
-    service: MovieService = Depends(get_movie_service)
+    service: MovieService = Depends(get_movie_service),
+    current_admin = Depends(require_admin)
 ):
     try:
         return service.create_movie(movie_data)
@@ -60,7 +62,8 @@ def get_movie(
 def update_movie(
     movie_id: int,
     movie_data: MovieUpdate,
-    service: MovieService = Depends(get_movie_service)
+    service: MovieService = Depends(get_movie_service),
+    current_admin = Depends(require_admin)
 ):
     try:
         return service.update_movie(movie_id, movie_data)
@@ -73,7 +76,8 @@ def update_movie(
 @router.delete("/{movie_id}")
 def delete_movie(
     movie_id: int,
-    service: MovieService = Depends(get_movie_service)
+    service: MovieService = Depends(get_movie_service),
+    current_admin = Depends(require_admin)
 ):
     try:
         service.delete_movie(movie_id)
