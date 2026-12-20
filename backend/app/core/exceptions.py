@@ -32,3 +32,8 @@ class InvalidMovieDataError(Exception):
 class InvalidBookingError(Exception):
     """Terjadi ketika proses pemesanan tidak memenuhi aturan bisnis."""
     pass
+
+
+class InvalidPaymentError(Exception):
+    """Terjadi ketika simulasi pembayaran tidak memenuhi aturan bisnis."""
+    pass

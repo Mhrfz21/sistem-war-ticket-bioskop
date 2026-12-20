@@ -5,6 +5,7 @@ from app.models.showtime import Showtime
 from app.models.booking import Booking
 from app.models.ticket import Ticket
 from app.models.audit_log import AuditLog
+from app.models.payment import Payment
 
 __all__ = [
     "User",
@@ -13,4 +14,5 @@ __all__ = [
     "Booking",
     "Ticket",
     "AuditLog",
+    "Payment",
 ]

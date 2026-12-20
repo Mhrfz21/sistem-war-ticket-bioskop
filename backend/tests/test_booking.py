@@ -141,14 +141,37 @@ def test_booking_crud():
     booking_id = booking_data["id"]
 
     assert float(booking_data["total_price"]) == 100000
-    assert booking_data["status"] == "confirmed"
+    assert booking_data["status"] == "pending"
 
-    # VERIFY AUTOMATIC TICKET CREATION
+    # TIKET BELUM DITERBITKAN SEBELUM PEMBAYARAN
     ticket_response = client.get(
         f"/tickets/booking/{booking_id}",
         headers=headers
     )
+    assert ticket_response.status_code == 200
+    assert ticket_response.json() == []
 
+    # SIMULASI PEMBAYARAN BERHASIL
+    payment_response = client.post(
+        f"/payments/{booking_id}/simulate",
+        headers=headers,
+        json={"payment_method": "qris", "simulate_result": "success"}
+    )
+    assert payment_response.status_code == 201
+    assert payment_response.json()["status"] == "paid"
+
+    duplicate_payment = client.post(
+        f"/payments/{booking_id}/simulate",
+        headers=headers,
+        json={"payment_method": "qris", "simulate_result": "success"}
+    )
+    assert duplicate_payment.status_code == 400
+
+    # E-TICKET DITERBITKAN SETELAH PEMBAYARAN
+    ticket_response = client.get(
+        f"/tickets/booking/{booking_id}",
+        headers=headers
+    )
     assert ticket_response.status_code == 200
     assert len(ticket_response.json()) == 2
 
@@ -166,6 +189,14 @@ def test_booking_crud():
 
     assert detail_response.status_code == 200
     assert detail_response.json()["id"] == booking_id
+    assert detail_response.json()["status"] == "confirmed"
+
+    payment_history = client.get(
+        f"/payments/booking/{booking_id}",
+        headers=headers
+    )
+    assert payment_history.status_code == 200
+    assert len(payment_history.json()) == 1
 
     # READ ALL TICKETS
     all_tickets_response = client.get("/tickets/", headers=headers)
@@ -317,6 +348,12 @@ def test_user_cannot_access_another_users_booking_or_ticket():
     )
     assert booking_response.status_code == 201
     booking_id = booking_response.json()["id"]
+    payment_response = client.post(
+        f"/payments/{booking_id}/simulate",
+        headers=owner_headers,
+        json={"payment_method": "qris", "simulate_result": "success"}
+    )
+    assert payment_response.status_code == 201
 
     db = TestingSessionLocal()
     other_user = User(
@@ -424,3 +461,60 @@ def test_pending_ticket_reserves_seat():
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Kursi A1 sudah dipesan"
+
+
+def test_failed_payment_cancels_booking_and_releases_seats():
+    user_id, showtime_id = create_test_data()
+    headers = user_headers(user_id)
+
+    booking_response = client.post(
+        "/bookings/",
+        headers=headers,
+        json={
+            "user_id": user_id,
+            "showtime_id": showtime_id,
+            "seat_numbers": ["D1"]
+        }
+    )
+    assert booking_response.status_code == 201
+    booking_id = booking_response.json()["id"]
+    assert booking_response.json()["status"] == "pending"
+
+    payment_response = client.post(
+        f"/payments/{booking_id}/simulate",
+        headers=headers,
+        json={"payment_method": "e_wallet", "simulate_result": "failed"}
+    )
+    assert payment_response.status_code == 201
+    assert payment_response.json()["status"] == "failed"
+
+    booking_detail = client.get(
+        f"/bookings/{booking_id}",
+        headers=headers
+    )
+    assert booking_detail.json()["status"] == "cancelled"
+
+    tickets = client.get(
+        f"/tickets/booking/{booking_id}",
+        headers=headers
+    )
+    assert tickets.status_code == 200
+    assert tickets.json() == []
+
+    seats = client.get(f"/showtimes/{showtime_id}/seats")
+    seat_d1 = next(
+        seat for seat in seats.json()["seats"]
+        if seat["seat_number"] == "D1"
+    )
+    assert seat_d1["status"] == "available"
+
+    retry_booking = client.post(
+        "/bookings/",
+        headers=headers,
+        json={
+            "user_id": user_id,
+            "showtime_id": showtime_id,
+            "seat_numbers": ["D1"]
+        }
+    )
+    assert retry_booking.status_code == 201

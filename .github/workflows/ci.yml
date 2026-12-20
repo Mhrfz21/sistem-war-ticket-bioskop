@@ -36,7 +36,7 @@ jobs:
 
       - name: Create database tables
         run: |
-          python -c "from app.core.database import Base, engine; import app.models.audit_log, app.models.movie, app.models.user, app.models.showtime, app.models.booking, app.models.ticket; Base.metadata.create_all(bind=engine)"
+          python -c "from app.core.database import Base, engine; import app.models.audit_log, app.models.movie, app.models.user, app.models.showtime, app.models.booking, app.models.ticket, app.models.payment; Base.metadata.create_all(bind=engine)"
 
       - name: Run backend tests
         run: |

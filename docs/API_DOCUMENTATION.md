@@ -323,8 +323,10 @@ Swagger UI memungkinkan pengguna untuk:
 | GET | `/reports/summary` | Ringkasan laporan jumlah data dan pendapatan pemesanan terkonfirmasi | Admin |
 | GET | `/bookings/my` | Riwayat pemesanan milik akun yang sedang login | User/Admin |
 | GET | `/showtimes/{showtime_id}/seats` | Ketersediaan kursi pada jadwal tertentu | Publik |
+| POST | `/payments/{booking_id}/simulate` | Simulasi pembayaran QRIS/transfer/e-wallet; hasil sukses menerbitkan tiket, gagal membatalkan booking dan melepas kursi | Pemilik booking/Admin |
+| GET | `/payments/booking/{booking_id}` | Riwayat pembayaran untuk satu booking | Pemilik booking/Admin |
 
-Endpoint yang memodifikasi film dan jadwal (`POST`, `PUT`, dan `DELETE` pada `/movies` dan `/showtimes`) memerlukan token Bearer milik akun dengan role `admin`. Endpoint booking dan tiket memerlukan token; pengguna biasa hanya dapat melihat/mengelola booking serta tiket miliknya, sedangkan admin dapat melihat data seluruh pengguna. Endpoint `/audit-logs`, `/dashboard/admin`, dan `/reports/summary` khusus admin.
+Endpoint yang memodifikasi film dan jadwal (`POST`, `PUT`, dan `DELETE` pada `/movies` dan `/showtimes`) memerlukan token Bearer milik akun dengan role `admin`. Endpoint booking, tiket, dan pembayaran memerlukan token; pengguna biasa hanya dapat melihat/mengelola booking, pembayaran, serta tiket miliknya, sedangkan admin dapat melihat data seluruh pengguna. Booking baru berstatus `pending` dan tiket berstatus reservasi sampai pembayaran simulasi berhasil. Pembayaran berhasil mengubah booking menjadi `confirmed` dan menerbitkan tiket aktif; pembayaran gagal mengubah booking menjadi `cancelled` serta melepas kursi. Endpoint `/audit-logs`, `/dashboard/admin`, dan `/reports/summary` khusus admin.
 
 **Membuat akun admin untuk lingkungan lokal:** daftarkan akun melalui `POST /users/register`, lalu ubah role akun tersebut secara manual pada database lokal:
 

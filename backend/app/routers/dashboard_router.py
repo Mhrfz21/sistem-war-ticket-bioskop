@@ -57,7 +57,7 @@ def get_user_dashboard(
     ticket_count = (
         db.query(func.count(Ticket.id))
         .join(Booking, Ticket.booking_id == Booking.id)
-        .filter(Booking.user_id == current_user.id)
+        .filter(Booking.user_id == current_user.id, Ticket.status == "active")
         .scalar()
     )
 

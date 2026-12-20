@@ -27,7 +27,10 @@ def get_tickets(
     tickets = service.get_tickets()
     if current_user.role == "admin":
         return tickets
-    return [ticket for ticket in tickets if ticket.booking.user_id == current_user.id]
+    return [
+        ticket for ticket in tickets
+        if ticket.booking.user_id == current_user.id and ticket.status == "active"
+    ]
 
 
 @router.get("/{ticket_id}", response_model=TicketResponse)
@@ -38,8 +41,11 @@ def get_ticket(
 ):
     try:
         ticket = service.get_ticket(ticket_id)
-        if current_user.role != "admin" and ticket.booking.user_id != current_user.id:
-            raise HTTPException(status_code=403, detail="Tidak boleh mengakses tiket pengguna lain")
+        if current_user.role != "admin":
+            if ticket.booking.user_id != current_user.id:
+                raise HTTPException(status_code=403, detail="Tidak boleh mengakses tiket pengguna lain")
+            if ticket.status != "active":
+                raise HTTPException(status_code=404, detail="Tiket belum diterbitkan")
         return ticket
     except TicketNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error))
@@ -52,7 +58,8 @@ def get_tickets_by_booking(
     current_user = Depends(get_current_user)
 ):
     tickets = service.get_tickets_by_booking(booking_id)
-    if current_user.role != "admin" and tickets:
-        if tickets[0].booking.user_id != current_user.id:
+    if current_user.role != "admin":
+        if tickets and tickets[0].booking.user_id != current_user.id:
             raise HTTPException(status_code=403, detail="Tidak boleh mengakses tiket pengguna lain")
+        return [ticket for ticket in tickets if ticket.status == "active"]
     return tickets

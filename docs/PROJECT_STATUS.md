@@ -21,7 +21,7 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [x] Halaman CSR dan SSR untuk daftar film.
 - [x] Dokumentasi PRD, Use Case, Class Diagram, ERD, dan API.
 - [x] GitHub Actions menjalankan unit test.
-- [x] 54 unit test lulus pada pengujian lokal terakhir (20 Desember 2026).
+- [x] 55 unit test lulus pada pengujian lokal terakhir (20 Desember 2026); mencakup pembayaran sukses/gagal, penerbitan tiket, pelepasan kursi, dan pencegahan pembayaran ganda.
 - [x] Endpoint smoke test lokal: root, health, OpenAPI, CSR, SSR, movies, showtimes, tickets, dan bookings merespons.
 - [x] Lighthouse Fast 3G untuk CSR dan SSR; bukti dan laporan disimpan di `docs/evidence/`.
 - [x] Lighthouse frontend `/app` desktop: Performance 96, Accessibility 100, Best Practices 100, SEO 100; laporan JSON disimpan.
@@ -32,7 +32,8 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [x] Dashboard pengguna dan ringkasan dashboard admin melalui API.
 - [x] Endpoint laporan ringkasan jumlah data dan pendapatan pemesanan terkonfirmasi.
 - [x] API ketersediaan kursi per jadwal.
-- [x] Migration `3b6e2a9c4f10` sudah diterapkan dan diverifikasi pada MySQL lokal; kolom `showtime_id`, foreign key, dan unique constraint tersedia.
+- [x] Migration `3b6e2a9c4f10` dan `c91f7e3a6b20` sudah diterapkan dan diverifikasi pada MySQL lokal; unique constraint kursi dan tabel pembayaran tersedia.
+- [x] Uji alur pembayaran langsung pada MySQL: pembayaran sukses mengaktifkan tiket; pembayaran gagal membatalkan booking dan menghapus reservasi tiket. Data sementara dibersihkan.
 - [x] Transaksi pembuatan booking dan tiket dalam satu commit serta constraint unik `showtime_id` + `seat_number`.
 - [x] Pengujian constraint database untuk menolak kursi yang sama pada jadwal yang sama.
 - [x] Frontend `/app`: login, registrasi, dashboard pengguna, katalog film, jadwal, peta kursi, pemesanan, tiket, dashboard admin, laporan, audit log, dan monitoring WebSocket.
@@ -46,8 +47,8 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [~] Role-based authorization melindungi endpoint admin yang tersedia (film, jadwal, dashboard, laporan, audit log); cakupan seluruh modul admin belum lengkap.
 - [ ] Entitas dan CRUD studio serta kursi.
 - [x] API ketersediaan kursi berdasarkan jadwal tersedia.
-- [ ] Alur booking dengan status pending, confirmed, expired, dan cancelled.
-- [ ] Simulasi pembayaran dan riwayat pembayaran.
+- [~] Alur booking `pending`, `confirmed`, dan `cancelled` sudah tersedia; status `expired` otomatis berdasarkan batas waktu belum diterapkan.
+- [x] Simulasi pembayaran QRIS/transfer/e-wallet dengan hasil sukses/gagal dan riwayat pembayaran.
 - [x] Kode tiket unik ditampilkan pada UI e-ticket.
 - [x] Riwayat dan detail pemesanan dibatasi pada pengguna yang sedang login atau admin.
 - [x] Transaksi pembuatan booking/tiket, row-level lock pada jadwal, dan unique constraint per jadwal-kursi telah diterapkan.
@@ -61,7 +62,7 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 - [x] Dashboard admin dan ringkasan statistik.
 - [~] UI admin mendukung tambah/edit/hapus film serta tambah/edit harga/hapus jadwal; modul CRUD studio dan kursi belum tersedia.
 - [x] UI pemilihan kursi dan status kursi dari API ketersediaan.
-- [ ] Checkout dan simulasi pembayaran.
+- [x] Checkout dan simulasi pembayaran berhasil/gagal melalui halaman riwayat booking; integrasi payment gateway eksternal belum ada.
 - [x] E-ticket dan riwayat pemesanan.
 - [~] Halaman laporan ringkasan dan audit log tersedia; detail laporan lanjutan masih perlu ditambahkan.
 - [x] Klien WebSocket frontend menampilkan online count, event heartbeat, dan status koneksi.
@@ -82,8 +83,9 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 ## Catatan rilis Git
 
 - Branch aktif: `main`.
-- Commit implementasi terbaru memuat autentikasi, otorisasi, booking aman, dashboard, frontend, dan CI check.
-- Commit ini siap di-push; hasil GitHub Actions perlu diverifikasi setelah push.
+- Commit implementasi terakhir yang sudah di-push: `743294a`.
+- Perubahan pembayaran simulasi dan riwayat pembayaran masih dalam working tree; perlu commit dan push setelah verifikasi akhir.
+- CI untuk commit `743294a` perlu dipastikan selesai.
 
 - Tag `v1.0.0` tidak dipindahkan. Buat tag rilis baru hanya setelah seluruh fitur wajib benar-benar selesai.
 

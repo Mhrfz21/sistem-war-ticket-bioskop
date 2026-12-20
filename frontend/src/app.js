@@ -238,10 +238,18 @@ async function selectShowtime(showtimeId) {
 async function renderBookings() {
   const bookings = await api("/bookings/my");
   const rows = await Promise.all(bookings.map(async (booking) => {
-    const tickets = await api(`/tickets/booking/${booking.id}`);
+    const [tickets, payments] = await Promise.all([
+      api(`/tickets/booking/${booking.id}`),
+      api(`/payments/booking/${booking.id}`)
+    ]);
+    const paymentHistory = payments.map((payment) => `<p class="muted small">Pembayaran ${escapeHtml(payment.payment_method)}: ${escapeHtml(payment.status)} · ${escapeHtml(payment.transaction_reference)}</p>`).join("");
+    const paymentAction = booking.status === "pending"
+      ? `<button class="button button-primary" data-pay-booking="${booking.id}">Bayar simulasi (QRIS)</button>`
+      : "";
     return `<article class="booking-card"><div class="panel-heading"><div><p class="eyebrow">BOOKING #${booking.id}</p>
       <h2>Jadwal #${booking.showtime_id}</h2></div><span class="status-tag">${escapeHtml(booking.status)}</span></div>
       <p>${dateTime(booking.booking_time)} · ${money(booking.total_price)}</p>
+      ${paymentHistory}${paymentAction}
       <div class="ticket-codes">${tickets.map((ticket) => `<span>${escapeHtml(ticket.seat_number)} · ${escapeHtml(ticket.ticket_code)}</span>`).join("")}</div>
       </article>`;
   }));
@@ -410,6 +418,20 @@ pageContent.addEventListener("click", async (event) => {
   if (go) return navigate(go.dataset.go);
   const select = event.target.closest("[data-select-showtime]");
   if (select) return selectShowtime(Number(select.dataset.selectShowtime));
+  const payBooking = event.target.closest("[data-pay-booking]");
+  if (payBooking) {
+    payBooking.disabled = true;
+    payBooking.textContent = "Memproses pembayaran...";
+    try {
+      await api(`/payments/${payBooking.dataset.payBooking}/simulate`, {
+        method: "POST",
+        body: JSON.stringify({ payment_method: "qris", simulate_result: "success" })
+      });
+      showToast("Pembayaran simulasi berhasil. E-ticket telah diterbitkan.");
+      await renderBookings();
+    } catch (error) { showToast(error.message, true); await renderBookings(); }
+    return;
+  }
   const editMovie = event.target.closest("[data-edit-movie]");
   if (editMovie) {
     try {

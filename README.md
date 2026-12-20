@@ -16,7 +16,7 @@ Sistem War Ticket Bioskop merupakan aplikasi berbasis web yang dirancang untuk m
 - Version Control: Git dan GitHub
 
 ## Fitur dan Implementasi
-- REST API untuk pengguna, film, jadwal tayang, pemesanan, dan tiket.
+- REST API untuk pengguna, film, jadwal tayang, pemesanan, simulasi pembayaran, riwayat pembayaran, dan e-ticket.
 - Audit log dengan penyimpanan database.
 - WebSocket untuk komunikasi real-time.
 - AI evaluator dengan mock evaluator dan layanan retry.

@@ -77,7 +77,7 @@ class BookingService:
                 "user_id": user_id,
                 "showtime_id": showtime_id,
                 "total_price": total_price,
-                "status": "confirmed"
+                "status": "pending"
             }, commit=False)
 
             for seat in seat_numbers:
@@ -85,7 +85,8 @@ class BookingService:
                     booking.id,
                     seat,
                     showtime_id,
-                    commit=False
+                    commit=False,
+                    status="pending"
                 )
 
             db.commit()

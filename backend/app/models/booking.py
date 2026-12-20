@@ -18,3 +18,8 @@ class Booking(Base):
 
     user = relationship("User")
     showtime = relationship("Showtime")
+    payments = relationship(
+        "Payment",
+        back_populates="booking",
+        cascade="all, delete-orphan"
+    )

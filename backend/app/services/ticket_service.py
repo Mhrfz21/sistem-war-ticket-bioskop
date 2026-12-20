@@ -19,14 +19,15 @@ class TicketService:
         booking_id: int,
         seat_number: str,
         showtime_id: int,
-        commit: bool = True
+        commit: bool = True,
+        status: str = "active"
     ):
         ticket_data = {
             "booking_id": booking_id,
             "showtime_id": showtime_id,
             "seat_number": seat_number,
             "ticket_code": secrets.token_hex(8).upper(),
-            "status": "active"
+            "status": status
         }
 
         try:

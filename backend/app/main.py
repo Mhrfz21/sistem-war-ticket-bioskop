@@ -21,6 +21,7 @@ from app.routers.ai_evaluation_router import router as ai_evaluation_router
 from app.routers.websocket_router import router as websocket_router
 from app.routers.rendering_router import router as rendering_router
 from app.routers.dashboard_router import router as dashboard_router
+from app.routers.payment_router import router as payment_router
 
 from app.utils.audit_log import LogEntry
 from app.services.audit_log_service import audit_service
@@ -60,6 +61,7 @@ app.include_router(ai_evaluation_router)
 app.include_router(websocket_router)
 app.include_router(rendering_router)
 app.include_router(dashboard_router)
+app.include_router(payment_router)
 
 
 # Konfigurasi CORS

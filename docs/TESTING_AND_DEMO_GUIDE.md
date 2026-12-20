@@ -83,13 +83,16 @@ Gunakan Swagger UI dan data database lokal. Periksa respons setiap langkah sebel
    }
    ```
    Ganti ID dengan data valid dari database lokal. Gunakan nomor kursi uji yang belum dipakai pada jadwal tersebut.
-7. **Tiket** — setelah pemesanan berhasil, jalankan `GET /tickets/booking/{booking_id}` menggunakan ID pemesanan dari respons.
-8. **Validasi kursi** — ulangi pemesanan dengan kursi yang sama pada jadwal yang sama. Sistem seharusnya menolak kursi yang sudah dipesan. Lakukan hanya pada database pengujian.
-9. **Pemesanan bersamaan** — kirim dua request booking secara bersamaan untuk jadwal dan kursi yang sama menggunakan dua sesi/klien berbeda. Pada MySQL, satu request harus berhasil dan request lainnya ditolak. Hasil uji langsung pada database lokal telah menunjukkan perilaku tersebut; data sementara dibersihkan setelah uji.
-10. **AI evaluator** — jalankan `POST /ai-evaluation/evaluate` dengan field `answer` dan `reference`. Jelaskan bahwa implementasi saat ini menggunakan mock evaluator, bukan layanan AI eksternal.
-11. **Audit log** — jalankan `GET /audit-logs` dan periksa catatan request.
-12. **WebSocket** — buka koneksi `ws://127.0.0.1:8000/ws` menggunakan dua klien WebSocket, lalu periksa `GET /ws/status`. Perilaku pesan mengikuti implementasi WebSocket yang tersedia.
-13. **CSR dan SSR** — buka kedua alamat di atas. CSR mengambil data film dari API pada browser; SSR mengirim HTML yang telah berisi data film dari server.
+7. **Pembayaran simulasi** — booking baru berstatus `pending`. Jalankan `POST /payments/{booking_id}/simulate` dengan token pemilik booking dan body `{"payment_method":"qris","simulate_result":"success"}`. Booking berubah menjadi `confirmed` setelah pembayaran berhasil.
+8. **Tiket** — setelah pembayaran berhasil, jalankan `GET /tickets/booking/{booking_id}` menggunakan ID pemesanan dari respons. Tiket aktif akan diterbitkan setelah pembayaran.
+9. **Pembayaran gagal** — untuk booking uji lain, gunakan `"simulate_result":"failed"`. Booking berubah menjadi `cancelled` dan kursi kembali tersedia.
+10. **Riwayat pembayaran** — jalankan `GET /payments/booking/{booking_id}` untuk melihat transaksi simulasi.
+11. **Validasi kursi** — ulangi pemesanan dengan kursi yang sama pada jadwal yang sama. Sistem seharusnya menolak kursi yang sudah dipesan. Lakukan hanya pada database pengujian.
+12. **Pemesanan bersamaan** — kirim dua request booking secara bersamaan untuk jadwal dan kursi yang sama menggunakan dua sesi/klien berbeda. Pada MySQL, satu request harus berhasil dan request lainnya ditolak. Hasil uji langsung pada database lokal telah menunjukkan perilaku tersebut; data sementara dibersihkan setelah uji.
+13. **AI evaluator** — jalankan `POST /ai-evaluation/evaluate` dengan field `answer` dan `reference`. Jelaskan bahwa implementasi saat ini menggunakan mock evaluator, bukan layanan AI eksternal.
+14. **Audit log** — jalankan `GET /audit-logs` dan periksa catatan request.
+15. **WebSocket** — buka koneksi `ws://127.0.0.1:8000/ws` menggunakan dua klien WebSocket, lalu periksa `GET /ws/status`. Perilaku pesan mengikuti implementasi WebSocket yang tersedia.
+16. **CSR dan SSR** — buka kedua alamat di atas. CSR mengambil data film dari API pada browser; SSR mengirim HTML yang telah berisi data film dari server.
 
 Catatan: endpoint pengelolaan film, jadwal, dan audit log mengikuti konfigurasi aplikasi saat ini. Jangan menganggap seluruh endpoint memerlukan token hanya karena endpoint login menghasilkan token.
 
@@ -112,7 +115,7 @@ Angka desktop tersebut menggunakan konfigurasi yang berbeda dan tidak dibandingk
 ## 6. Batasan yang Perlu Dijelaskan Saat Demonstrasi
 
 - Evaluasi jawaban memakai MockAIEvaluator.
-- Payment gateway eksternal dan alur pembayaran simulasi belum diimplementasikan; pemesanan saat ini langsung dikonfirmasi.
+- Payment gateway eksternal belum diintegrasikan. Alur pembayaran simulasi QRIS/transfer/e-wallet sudah tersedia; pembayaran sukses menerbitkan tiket dan pembayaran gagal membatalkan booking serta melepas kursi.
 - Dashboard admin ringkasan sudah tersedia, tetapi CRUD studio dan kursi belum tersedia.
 - Halaman CSR dan SSR difokuskan pada penyajian data film.
 - Proyek merupakan implementasi akademik dan belum dinyatakan siap sebagai layanan produksi berskala besar.
@@ -125,8 +128,10 @@ Simpan gambar asli dan jangan menampilkan password, SECRET_KEY, token akses, ata
 - [ ] Halaman dashboard pengguna setelah login.
 - [ ] Katalog film dan jadwal tayang pada aplikasi.
 - [ ] Peta kursi yang memperlihatkan kursi tersedia, dipilih, dan sudah dipesan.
-- [ ] Konfirmasi pemesanan berhasil.
-- [ ] Riwayat pemesanan dan e-ticket.
+- [ ] Booking berstatus pending sebelum pembayaran.
+- [ ] Pembayaran simulasi berhasil dan booking berubah menjadi confirmed.
+- [ ] Pembayaran simulasi gagal dan kursi kembali tersedia.
+- [ ] Riwayat pembayaran, riwayat pemesanan, dan e-ticket.
 - [ ] Dashboard admin dan ringkasan laporan.
 - [ ] Formulir tambah/edit/hapus film atau jadwal pada halaman admin.
 - [ ] Halaman audit log dan monitoring WebSocket.

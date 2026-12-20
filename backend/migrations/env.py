@@ -13,6 +13,7 @@ from app.models import (
     Booking,
     Ticket,
     AuditLog,
+    Payment,
 )
 
 config = context.config
