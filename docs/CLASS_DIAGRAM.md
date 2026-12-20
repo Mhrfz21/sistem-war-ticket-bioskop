@@ -153,6 +153,16 @@ namespace Services {
     }
 }
 
+namespace Frontend {
+    class FrontendWebSocketClient {
+        -socket
+        +connect()
+        +disconnect()
+        +updateOnlineCount(count)
+        +renderEvent(event)
+    }
+}
+
 namespace Repositories {
     class UserRepository {
         -db
@@ -341,8 +351,8 @@ Service bertanggung jawab menangani proses bisnis sistem.
 - `UserService`: menangani registrasi dan login pengguna.
 - `MovieService`: menangani pengelolaan data film dan validasi durasi.
 - `ShowtimeService`: menangani jadwal tayang serta validasi film dan waktu tayang.
-- `BookingService`: menangani pemesanan, validasi kursi, perhitungan harga, dan pembuatan tiket.
-- `TicketService`: menangani pembuatan dan pengelolaan tiket.
+- `BookingService`: menangani pemesanan, validasi kursi, transaksi booking, dan reservasi kursi pending.
+- `TicketService`: menangani pembuatan dan pengelolaan tiket yang diaktifkan setelah pembayaran berhasil.
 - `PaymentService`: menangani simulasi pembayaran, perubahan status pemesanan, penerbitan tiket setelah pembayaran sukses, dan pembatalan serta pelepasan reservasi saat pembayaran gagal.
 - `AIEvaluationService`: menghubungkan proses evaluasi jawaban dengan implementasi `IAIEvaluator`.
 - `AuditLogService`: mengelola pencatatan dan pembacaan audit log.

@@ -75,20 +75,22 @@ Dokumen ini membedakan fitur yang sudah dapat dibuktikan dari fitur yang masih h
 
 - [x] Integration test seluruh alur registrasi → login → jadwal/kursi → booking → pembayaran simulasi → tiket.
 - [x] Pengujian akses admin, profil, dan pembatasan booking/tiket antar pengguna.
-- [~] Workflow CI menjalankan backend tests, compile Python, pemeriksaan JavaScript, build check Node.js, dan uji integrasi WebSocket dua klien. Perubahan terbaru perlu di-push dan CI diverifikasi; linting frontend belum dikonfigurasi.
+- [x] GitHub Actions Project CI untuk commit `75da70b` berhasil; workflow menjalankan backend tests, compile Python, pemeriksaan JavaScript, build check Node.js, dan uji integrasi WebSocket dua klien. Linting frontend khusus belum dikonfigurasi.
 - [x] Screenshot GitHub Actions tersedia (`docs/evidence/P1_57_GitHub_Actions_CI.png`); perlu screenshot ulang setelah commit lanjutan.
-- [ ] Screenshot bukti materi lain sesuai checklist demonstrasi.
+- [~] Screenshot CSR, SSR, API daftar film, dan Lighthouse sudah tersedia. Screenshot login, dashboard, kursi, booking/pembayaran, admin/laporan, WebSocket dua klien, hasil tes terbaru, migration, dan CI terbaru masih perlu diambil; lihat `docs/evidence/SCREENSHOT_CHECKLIST.md`.
 - [x] PRD, Use Case, Class Diagram, ERD, API Documentation, dan Security Notes diselaraskan dengan fitur terbaru.
 - [x] Panduan demo dan instruksi pembuatan akun admin lokal tersedia; akun demo final belum disiapkan.
-- [ ] Latihan Oral Code Defense.
+- [x] Panduan Oral Code Defense dan checklist screenshot pengumpulan sudah tersedia.
+- [x] Panduan pertanyaan dan jawaban Oral Code Defense tersedia di `docs/ORAL_CODE_DEFENSE.md`.
+- [ ] Latihan Oral Code Defense secara langsung.
 - [ ] Deployment bersifat anjuran; jika tidak dilakukan, demonstrasi lokal harus siap.
 
 ## Catatan rilis Git
 
 - Branch aktif: `main`.
-- Commit terakhir yang sudah di-push: `7f97b57` (simulasi pembayaran dan riwayat transaksi).
-- Perubahan Node.js WebSocket, structured retry log, SECRET_TOKEN check, audit endpoint grouping, dan pembaruan dokumentasi masih perlu di-commit dan di-push setelah verifikasi akhir.
-- CI untuk commit terbaru perlu diverifikasi setelah push.
+- Commit implementasi terakhir yang sudah di-push: `75da70b`.
+- GitHub Actions Project CI: success, run `50612528373`.
+- Commit dokumentasi panduan Oral Code Defense dan checklist screenshot akan menyusul secara terpisah.
 
 - Tag `v1.0.0` tidak dipindahkan. Buat tag rilis baru hanya setelah seluruh fitur wajib benar-benar selesai.
 

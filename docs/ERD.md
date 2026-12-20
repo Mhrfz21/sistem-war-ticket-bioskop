@@ -149,7 +149,8 @@ Tabel `tickets` menyimpan informasi tiket yang dihasilkan dari pemesanan.
 
 - `id`: Primary Key.
 - `booking_id`: Foreign Key yang mengacu pada `bookings.id`.
-- `seat_number`: nomor kursi.
+- `showtime_id`: Foreign Key yang mengacu pada `showtimes.id`.
+- `seat_number`: nomor kursi. Kombinasi `showtime_id` dan `seat_number` bersifat unik.
 - `ticket_code`: kode tiket yang bersifat unik.
 - `status`: status tiket.
 - `issued_at`: waktu penerbitan tiket.
