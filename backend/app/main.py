@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
@@ -31,6 +32,9 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
+# Kompresi respons HTML, CSS, dan JavaScript.
+app.add_middleware(GZipMiddleware, minimum_size=500, compresslevel=6)
 
 # Konfigurasi frontend
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -74,7 +78,9 @@ app.add_middleware(
 async def audit_log_middleware(request: Request, call_next):
     # File statis frontend tidak perlu dicatat sebagai aktivitas API.
     if request.url.path.startswith("/assets/"):
-        return await call_next(request)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "public, max-age=3600"
+        return response
 
     ip_address = request.client.host if request.client else "unknown"
 
